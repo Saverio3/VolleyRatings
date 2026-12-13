@@ -131,7 +131,9 @@
     "tier": "Tier {n}",
     "clubs": "{n, number} clubs",
     "strength": "Strength",
-    "topRated": "Top rated"
+    "topRated": "Top rated",
+    "allGenders": "All",
+    "allCountries": "All countries"
   },
   "league": {
     "breadcrumb": "Leagues",

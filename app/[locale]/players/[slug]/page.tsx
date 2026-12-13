@@ -11,6 +11,7 @@ import { ScoutNotes } from "@/components/workspace/ScoutNotes";
 import { RatingBadge } from "@/components/ui/RatingBadge";
 import { PositionChip } from "@/components/ui/PositionChip";
 import { Flag } from "@/components/ui/Flag";
+import { ClubCrest } from "@/components/ui/ClubCrest";
 import { StatBar } from "@/components/ui/StatBar";
 import { ProfileRadar } from "@/components/player/ProfileRadar";
 import { PlayerCard } from "@/components/cards/PlayerCard";
@@ -85,7 +86,7 @@ export default async function PlayerPage({ params }: { params: { locale: string;
             <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">{p.name}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-muted">
               <Link href={`/clubs/${p.club.slug}`} className="flex items-center gap-1.5 hover:text-volt">
-                <Flag country={p.club.country} /> {p.club.name}
+                <ClubCrest name={p.club.name} logoUrl={p.club.logoUrl} /> {p.club.name}
               </Link>
               <Link href={`/leagues/${p.league.slug}`} className="hover:text-volt">{p.league.name}</Link>
               <span>· {p.season}</span>

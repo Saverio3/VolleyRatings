@@ -3,6 +3,7 @@ import type { Player } from "@/lib/data/types";
 import { RatingBadge } from "@/components/ui/RatingBadge";
 import { PositionChip } from "@/components/ui/PositionChip";
 import { Flag } from "@/components/ui/Flag";
+import { ClubCrest } from "@/components/ui/ClubCrest";
 
 export function RankRow({ player, rank }: { player: Player; rank: number }) {
   const p = player;
@@ -17,9 +18,12 @@ export function RankRow({ player, rank }: { player: Player; rank: number }) {
           {p.name.split(" ").map((s) => s[0]).slice(0, 2).join("")}
         </span>
         <span className="min-w-0">
-          <span className="block truncate font-medium group-hover:text-volt">{p.name}</span>
+          <span className="flex items-center gap-1.5">
+            {p.nationality && <Flag country={p.nationality} />}
+            <span className="truncate font-medium group-hover:text-volt">{p.name}</span>
+          </span>
           <span className="flex items-center gap-1.5 truncate text-xs text-muted">
-            <Flag country={p.club.country} /> {p.club.name}
+            <ClubCrest name={p.club.name} logoUrl={p.club.logoUrl} size={14} /> {p.club.name}
           </span>
         </span>
       </span>

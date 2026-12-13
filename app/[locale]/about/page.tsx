@@ -12,7 +12,7 @@ export default function AboutPage({ params }: { params: { locale: string } }) {
   setRequestLocale(params.locale);
   return (
     <div className="mx-auto max-w-content px-4 py-14 sm:px-6">
-      <PageHeader title="Volleyball deserves real scouting data" lead="Football has Wyscout. Basketball has Synergy. Volleyball had box scores. We built the layer in between." />
+      <PageHeader title="The scouting layer volleyball deserves" lead="Every rally throws off signal. Until now almost none of it told you how good a player really is — only how many points they piled up. VolleyRatings turns the raw numbers into a rating you can actually trust, and compare." />
       <Prose>
         <h2>The problem</h2>
         <p>Raw volleyball stats lie. A hitter padding numbers against weak blocks looks identical to one scoring against a wall of arms. Totals reward volume and schedule, not ability — and nothing lets you compare a player in one league against a player in another.</p>

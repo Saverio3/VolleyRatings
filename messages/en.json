@@ -23,7 +23,7 @@
   "home": {
     "heroEyebrow": "Volleyball scouting, finally quantified",
     "heroTitle": "Every player, rated and comparable across every league.",
-    "heroSub": "VolleyRatings turns raw box scores into league-adjusted player ratings with real uncertainty — so you can find, compare and value talent the way football and basketball already do.",
+    "heroSub": "VolleyRatings turns raw box scores into league-adjusted player ratings with real uncertainty — so you can find, compare and value talent with numbers you can trust.",
     "heroSearchPlaceholder": "Search a player, team or league",
     "heroCtaPrimary": "Explore players",
     "heroCtaSecondary": "See how ratings work",
@@ -131,7 +131,9 @@
     "tier": "Tier {n}",
     "clubs": "{n, number} clubs",
     "strength": "Strength",
-    "topRated": "Top rated"
+    "topRated": "Top rated",
+    "allGenders": "All",
+    "allCountries": "All countries"
   },
   "league": {
     "breadcrumb": "Leagues",
