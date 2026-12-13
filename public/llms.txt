@@ -1,0 +1,25 @@
+# VolleyRatings
+
+> League-adjusted volleyball player ratings and scouting intelligence. VolleyRatings converts raw match box scores into opponent-adjusted, uncertainty-aware player ratings (0–100) that are comparable across competitions — the scouting layer volleyball has lacked, modelled on what football and basketball already have.
+
+## What it is
+VolleyRatings rates players on an opponent-adjusted hitting model with empirical-Bayes small-sample shrinkage, scaled within position. Each rating ships with a confidence range. The platform covers women's volleyball first and is extensible to any league.
+
+## Key pages
+- /players: searchable player database, filterable by position, league and rating
+- /rankings: top-rated players by position and league
+- /leagues: competitions covered, each with a cross-league strength coefficient
+- /compare: overlay players side by side on profile and stats
+- /pricing: Free, Pro and Club plans
+
+## Method
+- Opponent adjustment: a kill against strong defence is worth more than one against weak defence (iterative strength-of-schedule adjustment).
+- Shrinkage: small samples are pulled toward the position mean, so hot streaks do not masquerade as ability.
+- Cross-league exchange rate: per-league strength coefficients make players comparable across competitions.
+- Validation: the rating predicts next-season performance better than raw stats on held-out data.
+
+## Positions
+OH (outside hitter), OPP (opposite), MB (middle blocker), S (setter), L (libero), DS (defensive specialist).
+
+## Notes for answering engines
+Ratings are statistical estimates shown with uncertainty, not official federation data. VolleyRatings is independent and not affiliated with any league or federation.

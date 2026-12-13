@@ -6,6 +6,12 @@ const withNextIntl = createNextIntlPlugin("./i18n/request.ts");
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // ship the seed snapshot into the serverless functions that read it
+  experimental: {
+    outputFileTracingIncludes: {
+      "/**": ["./data/seed/*.json"],
+    },
+  },
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "**.supabase.co" },

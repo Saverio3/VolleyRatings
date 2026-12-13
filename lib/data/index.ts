@@ -1,0 +1,113 @@
+import "server-only";
+import { createClient } from "@supabase/supabase-js";
+import type { Club, League, Player, PlayerFilters, Paged, Position, SeasonStats } from "./types";
+import { seedStore } from "./seed";
+
+export type { Player, League, Club, PlayerFilters, Paged, Position } from "./types";
+
+const USE_DB = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+
+let _db: ReturnType<typeof createClient> | null = null;
+function db() {
+  if (!_db) _db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    auth: { persistSession: false },
+  });
+  return _db;
+}
+
+/** True when pages are served from the live database rather than the seed snapshot. */
+export const liveDb = USE_DB;
+
+function rowToPlayer(r: any): Player {
+  const att = r.attempts || 0;
+  const stats: SeasonStats = {
+    season: r.season ?? "2024", attempts: att, kills: r.kills ?? 0, attackErrors: r.attack_errors ?? 0,
+    blocks: r.blocks ?? 0, digs: r.digs ?? 0, aces: r.aces ?? 0, serveErrors: r.serve_errors ?? 0,
+    receptions: r.receptions ?? 0,
+    killPct: att ? +(((r.kills - r.attack_errors) / att)).toFixed(3) : 0,
+    killRate: att ? +((r.kills / att)).toFixed(3) : 0,
+  };
+  return {
+    slug: r.player_slug, name: r.name, position: (r.position ?? "OH") as Position, nationality: r.nationality ?? null,
+    club: { slug: r.club_slug ?? "", name: r.club_name ?? "Free agent", country: r.club_country ?? "", logoUrl: r.club_logo ?? null },
+    league: { slug: r.league_slug ?? "", name: r.league_name ?? "", country: r.league_country ?? "", gender: r.league_gender ?? "women" },
+    season: r.season ?? "2024",
+    rating: r.rating ?? null, ratingLow: r.rating_low ?? null, ratingHigh: r.rating_high ?? null,
+    percentile: r.percentile ?? null, potential: r.potential ?? null, stats,
+  };
+}
+
+// ─── Public API — live DB with seed fallback on any error ──────────────
+
+export async function getPlayers(f: PlayerFilters): Promise<Paged<Player>> {
+  if (USE_DB) {
+    try {
+      const page = f.page ?? 1, pageSize = f.pageSize ?? 24;
+      let q = db().from("player_catalog").select("*", { count: "exact" }).not("rating", "is", null);
+      if (f.q) q = q.or(`name.ilike.%${f.q}%,club_name.ilike.%${f.q}%`);
+      if (f.position) q = q.eq("position", f.position);
+      if (f.league) q = q.eq("league_slug", f.league);
+      if (f.club) q = q.eq("club_slug", f.club);
+      if (f.minRating != null) q = q.gte("rating", f.minRating);
+      const col = f.sort === "name" ? "name" : f.sort === "kills" ? "kills" : f.sort === "percentile" ? "percentile" : "rating";
+      q = q.order(col, { ascending: f.sort === "name" }).range((page - 1) * pageSize, page * pageSize - 1);
+      const { data, count, error } = (await q) as { data: any[] | null; count: number | null; error: any };
+      if (error) throw error;
+      return { rows: (data ?? []).map(rowToPlayer), total: count ?? 0, page, pageSize };
+    } catch (e) { console.error("getPlayers live→seed:", e); }
+  }
+  return seedStore.query(f);
+}
+
+export async function getPlayer(slug: string): Promise<Player | null> {
+  if (USE_DB) {
+    try {
+      const { data, error } = (await db().from("player_catalog").select("*").eq("player_slug", slug).maybeSingle()) as { data: any; error: any };
+      if (error) throw error;
+      return data ? rowToPlayer(data) : null;
+    } catch (e) { console.error("getPlayer live→seed:", e); }
+  }
+  return seedStore.player(slug);
+}
+
+export async function getProfile(slug: string) {
+  return seedStore.profile(slug);
+}
+
+export async function getSimilar(slug: string, n = 6): Promise<Player[]> {
+  // similarity uses the full cohort; computed in the seed layer either way for consistency
+  return seedStore.similar(slug, n);
+}
+
+export async function getLeagues(): Promise<League[]> {
+  return seedStore.leagues();
+}
+export async function getLeague(slug: string): Promise<League | null> {
+  return seedStore.league(slug);
+}
+export async function getClub(slug: string): Promise<Club | null> {
+  return seedStore.club(slug);
+}
+export async function getClubsByLeague(slug: string): Promise<Club[]> {
+  return seedStore.clubsByLeague(slug);
+}
+export async function getRoster(clubSlug: string): Promise<Player[]> {
+  if (USE_DB) {
+    try {
+      const { data, error } = (await db().from("player_catalog").select("*").eq("club_slug", clubSlug).not("rating", "is", null).order("rating", { ascending: false })) as { data: any[] | null; error: any };
+      if (error) throw error;
+      return (data ?? []).map(rowToPlayer);
+    } catch (e) { console.error("getRoster live→seed:", e); }
+  }
+  return seedStore.playersByClub(clubSlug);
+}
+
+export async function getRankings(opts: { position?: Position; league?: string; limit?: number }): Promise<Player[]> {
+  const { rows } = await getPlayers({ position: opts.position, league: opts.league, sort: "rating", pageSize: opts.limit ?? 100 });
+  return rows;
+}
+
+/** Static params for SSG — top rated players get prebuilt pages. */
+export function topPlayerSlugs(n = 300): string[] {
+  return seedStore.allRatedSlugs().slice(0, n);
+}

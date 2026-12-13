@@ -1,0 +1,178 @@
+"use client";
+import { useState } from "react";
+import { useRouter } from "@/i18n/navigation";
+import { useTranslations } from "next-intl";
+import {
+  Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ResponsiveContainer, Legend,
+} from "recharts";
+import { X, Plus, Search, Lock } from "lucide-react";
+import { RatingBadge } from "@/components/ui/RatingBadge";
+import { PositionChip } from "@/components/ui/PositionChip";
+import { Flag } from "@/components/ui/Flag";
+import type { Position } from "@/lib/data/types";
+
+const SERIES = ["var(--volt)", "var(--azure)", "var(--amber)", "139 123 255", "var(--danger)"];
+const FREE_MAX = 2;
+
+export type CompareItem = {
+  slug: string; name: string; position: Position; nationality: string | null;
+  club: string; country: string; league: string; rating: number | null; percentile: number | null;
+  stats: { killPct: number; kills: number; blocks: number; digs: number; aces: number; receptions: number };
+  radar: { metric: string; value: number }[];
+};
+
+export function CompareView({ items, canUsePaid }: { items: CompareItem[]; canUsePaid: boolean }) {
+  const t = useTranslations("compare");
+  const router = useRouter();
+  const [q, setQ] = useState("");
+  const [hits, setHits] = useState<any[]>([]);
+  const [busy, setBusy] = useState(false);
+
+  const slugs = items.map((i) => i.slug);
+  const maxSlots = canUsePaid ? 5 : FREE_MAX;
+  const setPlayers = (next: string[]) => router.push(`/compare${next.length ? `?players=${next.join(",")}` : ""}`);
+  const remove = (slug: string) => setPlayers(slugs.filter((s) => s !== slug));
+  const add = (slug: string) => { setQ(""); setHits([]); if (!slugs.includes(slug)) setPlayers([...slugs, slug]); };
+
+  async function search(value: string) {
+    setQ(value);
+    if (value.trim().length < 2) { setHits([]); return; }
+    setBusy(true);
+    try {
+      const r = await fetch(`/api/search?q=${encodeURIComponent(value)}`);
+      const d = await r.json();
+      setHits(d.results.filter((x: any) => !slugs.includes(x.slug)));
+    } finally { setBusy(false); }
+  }
+
+  const metrics = items[0]?.radar.map((m) => m.metric) ?? [];
+  const radarData = metrics.map((metric) => {
+    const row: Record<string, any> = { metric };
+    items.forEach((it) => (row[it.name] = it.radar.find((r) => r.metric === metric)?.value ?? 0));
+    return row;
+  });
+
+  const statRows: { label: string; get: (i: CompareItem) => number; fmt: (n: number) => string }[] = [
+    { label: t("rating"), get: (i) => i.rating ?? 0, fmt: (n) => String(Math.round(n)) },
+    { label: t("hitting"), get: (i) => i.stats.killPct, fmt: (n) => `${(n * 100).toFixed(1)}%` },
+    { label: t("kills"), get: (i) => i.stats.kills, fmt: String },
+    { label: t("blocks"), get: (i) => i.stats.blocks, fmt: String },
+    { label: t("digs"), get: (i) => i.stats.digs, fmt: String },
+    { label: t("aces"), get: (i) => i.stats.aces, fmt: String },
+    { label: t("receptions"), get: (i) => i.stats.receptions, fmt: String },
+  ];
+  const best = (vals: number[]) => Math.max(...vals);
+
+  const canAdd = items.length < maxSlots;
+  const lockedSlot = !canUsePaid && items.length >= FREE_MAX;
+
+  return (
+    <div className="space-y-8">
+      {/* selected + add */}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {items.map((it, idx) => (
+          <div key={it.slug} className="card relative rounded-2xl p-4">
+            <button onClick={() => remove(it.slug)} className="absolute right-3 top-3 text-muted hover:text-danger" aria-label="Remove">
+              <X className="h-4 w-4" />
+            </button>
+            <div className="flex items-center gap-3">
+              <span className="h-3 w-3 rounded-full" style={{ background: `rgb(${SERIES[idx % SERIES.length]})` }} />
+              <RatingBadge rating={it.rating} size={44} />
+              <div className="min-w-0">
+                <div className="truncate font-display font-semibold">{it.name}</div>
+                <div className="flex items-center gap-1.5 truncate text-xs text-muted">
+                  <PositionChip position={it.position} /> <Flag country={it.country} /> {it.club}
+                </div>
+              </div>
+            </div>
+          </div>
+        ))}
+
+        {canAdd && (
+          <div className="card relative rounded-2xl p-4">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+              <input
+                value={q} onChange={(e) => search(e.target.value)} placeholder={t("addPlaceholder")}
+                className="h-10 w-full rounded-lg border border-line bg-surface pl-9 pr-3 text-sm focus:border-volt"
+              />
+            </div>
+            {(hits.length > 0 || busy) && (
+              <div className="absolute left-4 right-4 top-16 z-20 overflow-hidden rounded-xl border border-line bg-surface shadow-xl">
+                {busy && <div className="px-3 py-2 text-sm text-muted">…</div>}
+                {hits.map((h) => (
+                  <button key={h.slug} onClick={() => add(h.slug)} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-surface2">
+                    <Flag country={h.country} /> <span className="flex-1 truncate">{h.name}</span>
+                    <span className="text-xs text-muted">{h.club}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {lockedSlot && (
+          <div className="card flex flex-col items-center justify-center gap-2 rounded-2xl border-dashed p-4 text-center">
+            <Lock className="h-5 w-5 text-amber" />
+            <p className="text-sm text-muted">{t("upgradeHint")}</p>
+            <a href="/pricing" className="btn btn-primary h-8 px-3 text-xs">{t("upgradeCta")}</a>
+          </div>
+        )}
+      </div>
+
+      {items.length < 2 ? (
+        <p className="card rounded-2xl px-6 py-12 text-center text-muted">{t("needTwo")}</p>
+      ) : (
+        <>
+          {/* overlaid radar */}
+          <div className="card rounded-3xl p-6">
+            <h2 className="mb-2 font-display text-lg font-bold">{t("radarTitle")}</h2>
+            <div className="h-[360px] w-full">
+              <ResponsiveContainer>
+                <RadarChart data={radarData} outerRadius="70%">
+                  <PolarGrid stroke="rgb(var(--line))" />
+                  <PolarAngleAxis dataKey="metric" tick={{ fill: "rgb(var(--muted))", fontSize: 12, fontWeight: 600 }} />
+                  <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
+                  {items.map((it, idx) => (
+                    <Radar key={it.slug} name={it.name} dataKey={it.name}
+                      stroke={`rgb(${SERIES[idx % SERIES.length]})`} fill={`rgb(${SERIES[idx % SERIES.length]})`}
+                      fillOpacity={0.14} strokeWidth={2} />
+                  ))}
+                  <Legend wrapperStyle={{ fontSize: 13 }} />
+                </RadarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          {/* stat table */}
+          <div className="card overflow-x-auto rounded-3xl p-2">
+            <table className="w-full min-w-[520px] text-sm">
+              <thead>
+                <tr className="text-left text-muted">
+                  <th className="px-4 py-3 font-medium">{t("metric")}</th>
+                  {items.map((it) => <th key={it.slug} className="px-4 py-3 text-right font-semibold text-fg">{it.name.split(" ").slice(-1)}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {statRows.map((row) => {
+                  const vals = items.map(row.get);
+                  const top = best(vals);
+                  return (
+                    <tr key={row.label} className="border-t border-line">
+                      <td className="px-4 py-3 text-muted">{row.label}</td>
+                      {items.map((it, i) => (
+                        <td key={it.slug} className={`px-4 py-3 text-right tabular-nums ${vals[i] === top ? "font-bold text-volt" : ""}`}>
+                          {row.fmt(vals[i])}
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

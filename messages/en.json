@@ -82,5 +82,88 @@
     "S": "Setter",
     "L": "Libero",
     "DS": "Defensive specialist"
+  },
+  "browse": {
+    "title": "Player database",
+    "subtitle": "{total, number} rated players, league-adjusted and comparable.",
+    "searchPlaceholder": "Search player or club…",
+    "allPositions": "All positions",
+    "allLeagues": "All leagues",
+    "sortRating": "Sort: Rating",
+    "sortPercentile": "Sort: Percentile",
+    "sortKills": "Sort: Kills",
+    "sortName": "Sort: Name",
+    "emptyTitle": "No players match those filters",
+    "emptyBody": "Try widening the search or clearing a filter."
+  },
+  "player": {
+    "breadcrumb": "Players",
+    "percentile": "Top {n}% at position",
+    "band": "Range {lo}–{hi}",
+    "bandTip": "Confidence range — wider when the sample is small.",
+    "compareCta": "Add to compare",
+    "similarRole": "Same role & league",
+    "profileTitle": "Skill profile",
+    "profileSub": "Percentile vs {n, number} {pos}s",
+    "statsTitle": "Season stats",
+    "statHitting": "Hitting %",
+    "statKills": "Kills",
+    "statBlocks": "Blocks",
+    "statDigs": "Digs",
+    "statAces": "Aces",
+    "statReceptions": "Receptions",
+    "statsNote": "Bars show percentile within position; the figure is the raw season total.",
+    "methodNote": "The VolleyRatings score is an opponent-adjusted hitting model with small-sample shrinkage, scaled 0–100 within position. It rewards efficiency against strong opposition and discounts numbers run up against weak defences. Ratings are estimates, not verdicts.",
+    "similarTitle": "Similar players",
+    "seeAll": "See all"
+  },
+  "rankings": {
+    "title": "Rankings",
+    "subtitle": "The top-rated players, league-adjusted and uncertainty-aware.",
+    "allPositions": "All",
+    "allLeagues": "All leagues",
+    "empty": "No players for this filter yet."
+  },
+  "leagues": {
+    "title": "Leagues",
+    "subtitle": "Every competition we cover, with its cross-league strength coefficient.",
+    "tier": "Tier {n}",
+    "clubs": "{n, number} clubs",
+    "strength": "Strength",
+    "topRated": "Top rated"
+  },
+  "league": {
+    "breadcrumb": "Leagues",
+    "tier": "Tier {n}",
+    "clubs": "{n, number} clubs",
+    "strength": "Strength coefficient",
+    "topPlayers": "Top players",
+    "allRankings": "Full rankings",
+    "clubsTitle": "Clubs",
+    "moreClubs": "+{n, number} more clubs"
+  },
+  "club": {
+    "breadcrumb": "Leagues",
+    "squad": "Squad",
+    "avgRating": "Avg rating",
+    "roster": "Squad ratings",
+    "empty": "No rated players yet."
+  },
+  "compare": {
+    "title": "Compare players",
+    "subtitle": "Overlay profiles and stats side by side.",
+    "addPlaceholder": "Add a player…",
+    "needTwo": "Add at least two players to compare.",
+    "radarTitle": "Profile overlay",
+    "metric": "Metric",
+    "rating": "VR rating",
+    "hitting": "Hitting %",
+    "kills": "Kills",
+    "blocks": "Blocks",
+    "digs": "Digs",
+    "aces": "Aces",
+    "receptions": "Receptions",
+    "upgradeHint": "Compare up to 5 on a paid plan.",
+    "upgradeCta": "Upgrade"
   }
 }
