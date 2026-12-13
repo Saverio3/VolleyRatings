@@ -15,9 +15,10 @@ if (!process.env.NEXT_PUBLIC_SUPABASE_URL && existsSync(".env.local")) {
   }
 }
 
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-if (!url || !key) { console.error("Missing Supabase env. Fill .env.local first."); process.exit(1); }
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
+const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_KEY;
+if (!url || !key) { console.error("Missing Supabase env (need a URL + service-role key)."); process.exit(1); }
+console.log("Target:", url);
 const db = createClient(url, key, { auth: { persistSession: false } });
 
 const dir = join(process.cwd(), "data", "seed");
