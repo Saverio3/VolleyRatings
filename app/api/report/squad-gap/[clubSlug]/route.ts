@@ -28,12 +28,15 @@ export async function GET(req: Request, { params }: { params: { clubSlug: string
   }
 
   const data: SquadGapReportData = {
-    club: gap.club.name, league: gap.league?.name ?? "", squadAvg: gap.squadAvg, leagueAvg: gap.leagueAvg,
+    club: gap.club.name, league: gap.league?.name ?? "",
+    composite: gap.composite, compositePercentile: gap.compositePercentile, projectedWinRate: gap.projectedWinRate,
     positions: gap.positions.map((p) => ({
-      position: p.position, depth: p.depth, clubAvg: p.clubAvg, benchmark: p.benchmark, gap: p.gap, status: p.status,
-      targets: p.targets.map((t) => ({ name: t.name, club: t.club.name, rating: t.rating })),
+      position: p.position, depth: p.depth, clubAvg: p.clubAvg, leagueMedian: p.leagueMedian,
+      leaguePercentile: p.leaguePercentile, winImpactToMedian: p.winImpactToMedian, status: p.status, depthRisk: p.depthRisk,
+      targets: p.targets.map((t) => ({ name: t.player.name, club: t.player.club.name, rating: t.player.rating, uplift: t.uplift })),
     })),
     brand: { teamName, logoUrl },
+    pilot: gap.pilot,
     generated: new Date().toISOString().slice(0, 10),
   };
 
