@@ -1,0 +1,40 @@
+name: Scrape leagues → Supabase
+
+# Runs on GitHub's runners (open network), so it can reach league sites the build
+# sandbox cannot. Add SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY as repo secrets.
+
+on:
+  schedule:
+    - cron: "17 4 * * 1" # weekly, Monday 04:17 UTC
+  workflow_dispatch:
+    inputs:
+      league:
+        description: "League slug (it-a1-women, gr-a1-women)"
+        required: true
+        default: "it-a1-women"
+      season:
+        description: "Season"
+        required: true
+        default: "2025"
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - run: pip install requests beautifulsoup4 lxml pandas scipy numpy
+      - name: Scrape league
+        run: python scripts/py/scrape_eu.py --league "${{ github.event.inputs.league || 'it-a1-women' }}" --season "${{ github.event.inputs.season || '2025' }}"
+      - name: Compute ratings
+        run: python scripts/py/rate.py
+      - name: Upload to Supabase
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          npm ci
+          npx tsx scripts/seed.ts
