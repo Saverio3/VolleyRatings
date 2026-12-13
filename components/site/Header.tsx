@@ -8,6 +8,7 @@ import { site } from "@/lib/config/site";
 import { Logo } from "@/components/brand/Logo";
 import { ThemeToggle } from "./ThemeToggle";
 import { LanguageSwitcher } from "./LanguageSwitcher";
+import { AuthMenu } from "@/components/auth/AuthMenu";
 
 export function Header() {
   const t = useTranslations("nav");
@@ -33,8 +34,7 @@ export function Header() {
           </Link>
           <LanguageSwitcher />
           <ThemeToggle />
-          <Link href="/login" className="btn btn-ghost h-9 px-3 text-sm max-sm:hidden">{t("login")}</Link>
-          <Link href="/signup" className="btn btn-primary h-9 px-4 text-sm max-sm:hidden">{t("signup")}</Link>
+          <AuthMenu />
           <button onClick={() => setOpen((o) => !o)} className="btn btn-ghost h-9 w-9 p-0 lg:hidden" aria-label="Menu">
             {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
@@ -49,10 +49,7 @@ export function Header() {
                 {t(item.key)}
               </Link>
             ))}
-            <div className="mt-2 flex gap-2 border-t border-line pt-3">
-              <Link href="/login" onClick={() => setOpen(false)} className="btn btn-ghost h-10 flex-1 text-sm">{t("login")}</Link>
-              <Link href="/signup" onClick={() => setOpen(false)} className="btn btn-primary h-10 flex-1 text-sm">{t("signup")}</Link>
-            </div>
+            <div className="mt-2"><AuthMenu stacked /></div>
           </nav>
         </div>
       )}
