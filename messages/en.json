@@ -103,6 +103,7 @@
     "bandTip": "Confidence range — wider when the sample is small.",
     "compareCta": "Add to compare",
     "similarRole": "Same role & league",
+    "report": "Report",
     "profileTitle": "Skill profile",
     "profileSub": "Percentile vs {n, number} {pos}s",
     "statsTitle": "Season stats",

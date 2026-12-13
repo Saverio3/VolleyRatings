@@ -107,6 +107,10 @@ export const seedStore = {
     return RATED.filter((p) => p.position === position);
   },
 
+  byLeague(leagueSlug: string) {
+    return RATED.filter((p) => p.league.slug === leagueSlug);
+  },
+
   /** Per-metric percentile of a player within its position cohort (for radar + bars). */
   profile(slug: string) {
     const me = ALL.find((p) => p.slug === slug);

@@ -15,7 +15,7 @@ import { StatBar } from "@/components/ui/StatBar";
 import { ProfileRadar } from "@/components/player/ProfileRadar";
 import { PlayerCard } from "@/components/cards/PlayerCard";
 import { positionMeta } from "@/lib/ui/scales";
-import { Scale, Info, ArrowUpRight } from "lucide-react";
+import { Scale, Info, ArrowUpRight, FileDown } from "lucide-react";
 
 export const dynamicParams = true;
 
@@ -106,6 +106,9 @@ export default async function PlayerPage({ params }: { params: { locale: string;
             <Scale className="h-4 w-4" /> {t("compareCta")}
           </Link>
           <SaveButton slug={p.slug} initialSaved={savedSlugs.has(p.slug)} variant="full" />
+          {plan.limits.pdfExportsPerMonth !== 0 && (
+            <a href={`/api/report/player/${p.slug}`} className="btn btn-ghost h-10 px-4 text-sm"><FileDown className="h-4 w-4" /> {t("report")}</a>
+          )}
           <Link href={`/players?position=${p.position}&league=${p.league.slug}`} className="btn btn-ghost h-10 px-4 text-sm">
             {t("similarRole")}
           </Link>

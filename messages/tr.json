@@ -115,7 +115,8 @@
     "statsNote": "Bars show percentile within position; the figure is the raw season total.",
     "methodNote": "The VolleyRatings score is an opponent-adjusted hitting model with small-sample shrinkage, scaled 0–100 within position. It rewards efficiency against strong opposition and discounts numbers run up against weak defences. Ratings are estimates, not verdicts.",
     "similarTitle": "Similar players",
-    "seeAll": "See all"
+    "seeAll": "See all",
+    "report": "Report"
   },
   "rankings": {
     "title": "Rankings",
