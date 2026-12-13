@@ -6,6 +6,7 @@ import { getAccount } from "@/lib/auth";
 import { getPlan } from "@/lib/config/plans";
 import { getClubById } from "@/lib/data";
 import { AccountForm } from "@/components/account/AccountForm";
+import { ManageBilling } from "@/components/account/ManageBilling";
 import { supabaseConfigured } from "@/lib/supabase/server";
 import { ShieldCheck } from "lucide-react";
 
@@ -39,9 +40,9 @@ export default async function AccountPage({ params }: { params: { locale: string
               {plan.priceMonthly ? ` · £${plan.priceMonthly}/mo` : " · free"}
             </p>
           </div>
-          <Link href="/pricing" className="btn btn-ghost h-10 px-4 text-sm">
-            {account!.plan === "club" ? "Manage" : "Upgrade"}
-          </Link>
+          {account!.plan === "free"
+            ? <Link href="/pricing" className="btn btn-primary h-10 px-4 text-sm">Upgrade</Link>
+            : <ManageBilling />}
         </div>
       </section>
 

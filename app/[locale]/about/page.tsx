@@ -1,0 +1,35 @@
+import type { Metadata } from "next";
+import { setRequestLocale } from "next-intl/server";
+import { Link } from "@/i18n/navigation";
+import { PageHeader, Prose } from "@/components/site/Prose";
+
+export const metadata: Metadata = {
+  title: "About — VolleyRatings",
+  description: "Why VolleyRatings exists and how the ratings are built: opponent adjustment, shrinkage and cross-league comparison.",
+};
+
+export default function AboutPage({ params }: { params: { locale: string } }) {
+  setRequestLocale(params.locale);
+  return (
+    <div className="mx-auto max-w-content px-4 py-14 sm:px-6">
+      <PageHeader title="Volleyball deserves real scouting data" lead="Football has Wyscout. Basketball has Synergy. Volleyball had box scores. We built the layer in between." />
+      <Prose>
+        <h2>The problem</h2>
+        <p>Raw volleyball stats lie. A hitter padding numbers against weak blocks looks identical to one scoring against a wall of arms. Totals reward volume and schedule, not ability — and nothing lets you compare a player in one league against a player in another.</p>
+
+        <h2>Our approach</h2>
+        <p>VolleyRatings starts from match data and does three things conventional stats don't:</p>
+        <p><strong>Opponent adjustment.</strong> We model strength of schedule iteratively, so a kill against a strong defence counts for more than one against a weak defence.</p>
+        <p><strong>Shrinkage.</strong> Small samples get pulled toward the position mean using empirical-Bayes estimation, so a 20-swing hot streak never outranks a full season of excellence.</p>
+        <p><strong>Cross-league exchange rates.</strong> Each competition carries a strength coefficient, so players are genuinely comparable across borders.</p>
+        <p>The result is a single 0–100 rating per position — shipped with a confidence range, because an honest estimate shows its uncertainty.</p>
+
+        <h2>Independence</h2>
+        <p>VolleyRatings is independent and not affiliated with any league or federation. Ratings are statistical estimates, not official records or verdicts on a player's worth.</p>
+
+        <h2>Who it's for</h2>
+        <p>Clubs sizing up targets, agents building a case for their players, and fans who want to argue with numbers instead of vibes. Explore it on the <Link href="/players">player database</Link> or see the <Link href="/pricing">plans</Link>.</p>
+      </Prose>
+    </div>
+  );
+}
