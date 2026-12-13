@@ -74,6 +74,10 @@ export const seedStore = {
   league: (slug: string) => leagues.get(slug) ?? null,
   clubsByLeague: (slug: string) => [...clubs.values()].filter((c) => c.leagueSlug === slug),
   club: (slug: string) => clubs.get(slug) ?? null,
+  searchClubs: (q: string, n = 10) => {
+    const s = q.toLowerCase();
+    return [...clubs.values()].filter((c) => c.name.toLowerCase().includes(s)).slice(0, n);
+  },
   player: (slug: string) => ALL.find((p) => p.slug === slug) ?? null,
   playersByClub: (slug: string) => RATED.filter((p) => p.club.slug === slug).sort((a, b) => (b.rating! - a.rating!)),
   allRatedSlugs: () => [...RATED].sort((a, b) => (b.rating! - a.rating!)).map((p) => p.slug),

@@ -4,6 +4,10 @@ import { setRequestLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { getPlayer, getProfile, getSimilar, topPlayerSlugs } from "@/lib/data";
+import { getSavedSlugs, getScoutNotes } from "@/lib/workspace-reads";
+import { getAccount, getAccountPlan } from "@/lib/auth";
+import { SaveButton } from "@/components/workspace/SaveButton";
+import { ScoutNotes } from "@/components/workspace/ScoutNotes";
 import { RatingBadge } from "@/components/ui/RatingBadge";
 import { PositionChip } from "@/components/ui/PositionChip";
 import { Flag } from "@/components/ui/Flag";
@@ -36,7 +40,9 @@ export default async function PlayerPage({ params }: { params: { locale: string;
   const p = await getPlayer(params.slug);
   if (!p) notFound();
 
-  const [profile, similar] = await Promise.all([getProfile(p.slug), getSimilar(p.slug, 8)]);
+  const [profile, similar, savedSlugs, notes, account, plan] = await Promise.all([
+    getProfile(p.slug), getSimilar(p.slug, 8), getSavedSlugs(), getScoutNotes(p.slug), getAccount(), getAccountPlan(),
+  ]);
   const band = p.ratingHigh != null && p.ratingLow != null ? Math.round(p.ratingHigh - p.ratingLow) : null;
 
   const bars = [
@@ -99,6 +105,7 @@ export default async function PlayerPage({ params }: { params: { locale: string;
           <Link href={`/compare?players=${p.slug}`} className="btn btn-primary h-10 px-4 text-sm">
             <Scale className="h-4 w-4" /> {t("compareCta")}
           </Link>
+          <SaveButton slug={p.slug} initialSaved={savedSlugs.has(p.slug)} variant="full" />
           <Link href={`/players?position=${p.position}&league=${p.league.slug}`} className="btn btn-ghost h-10 px-4 text-sm">
             {t("similarRole")}
           </Link>
@@ -132,6 +139,11 @@ export default async function PlayerPage({ params }: { params: { locale: string;
           <p className="text-sm text-muted">{t("methodNote")}</p>
         </div>
       </section>
+
+      {/* scout notes */}
+      <div className="mt-6">
+        <ScoutNotes slug={p.slug} initial={notes} canUse={plan.features.scoutNotes} authed={!!account} />
+      </div>
 
       {/* similar */}
       {similar.length > 0 && (

@@ -91,6 +91,17 @@ export async function getClub(slug: string): Promise<Club | null> {
 export async function getClubsByLeague(slug: string): Promise<Club[]> {
   return seedStore.clubsByLeague(slug);
 }
+export async function searchClubs(q: string): Promise<Club[]> {
+  return q.trim().length < 2 ? [] : seedStore.searchClubs(q);
+}
+/** Resolve a club by its DB uuid (live DB only — the seed snapshot has no ids). */
+export async function getClubById(id: string): Promise<{ slug: string; name: string } | null> {
+  if (!USE_DB) return null;
+  try {
+    const { data } = (await db().from("clubs").select("slug,name").eq("id", id).maybeSingle()) as { data: any };
+    return data ? { slug: data.slug, name: data.name } : null;
+  } catch { return null; }
+}
 export async function getRoster(clubSlug: string): Promise<Player[]> {
   if (USE_DB) {
     try {
