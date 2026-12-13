@@ -1,0 +1,98 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Font stacks. On Vercel these are upgraded to next/font (Inter + Sora + JetBrains Mono)
+   in app/[locale]/layout.tsx; the fallbacks below keep every build green offline. */
+:root {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Sora", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+
+/* ── VolleyRatings tokens — "court night" (dark) and "clean sheet" (light) ──
+   Channels are RGB triplets so Tailwind can apply alpha: bg-volt/20 etc. */
+:root,
+:root[data-theme="dark"] {
+  --bg: 9 12 22;           /* #090C16 deep court navy */
+  --surface: 15 19 33;     /* #0F1321 */
+  --surface2: 22 28 46;    /* #161C2E */
+  --line: 34 42 66;        /* #222A42 */
+  --fg: 240 243 250;       /* #F0F3FA */
+  --muted: 142 150 176;    /* #8E96B0 */
+  --volt: 34 224 122;      /* #22E07A volt green — primary */
+  --azure: 56 132 255;     /* #3884FF electric blue — secondary */
+  --navy: 20 27 48;        /* brand ink block */
+  --amber: 255 184 54;     /* #FFB836 */
+  --danger: 255 90 112;    /* #FF5A70 */
+  --glass: 15 19 33;
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  --bg: 248 250 253;       /* #F8FAFD clean sheet */
+  --surface: 255 255 255;
+  --surface2: 240 244 250; /* #F0F4FA */
+  --line: 223 229 240;     /* #DFE5F0 */
+  --fg: 16 22 40;          /* #101628 navy ink */
+  --muted: 92 102 128;     /* #5C6680 */
+  --volt: 13 179 92;       /* deeper green on white for contrast */
+  --azure: 29 104 240;
+  --navy: 20 27 48;
+  --amber: 191 126 0;
+  --danger: 221 44 74;
+  --glass: 255 255 255;
+  color-scheme: light;
+}
+
+* { border-color: rgb(var(--line)); }
+html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
+body {
+  overflow-x: clip;
+  background: rgb(var(--bg));
+  color: rgb(var(--fg));
+  font-family: var(--font-sans), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  transition: background-color .35s ease, color .35s ease;
+}
+::selection { background: rgb(var(--volt) / 0.26); color: rgb(var(--fg)); }
+:focus-visible { outline: 2px solid rgb(var(--volt)); outline-offset: 2px; border-radius: 6px; }
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-thumb { background: rgb(var(--line)); border-radius: 999px; border: 2px solid rgb(var(--bg)); }
+.tabular { font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+}
+
+@layer components {
+  /* Signature gradient: volt green → azure */
+  .text-brand-gradient {
+    background: linear-gradient(100deg, rgb(var(--volt)) 0%, #5BE8A0 28%, rgb(var(--azure)) 82%, #7FB2FF 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .bg-brand-gradient { background: linear-gradient(120deg, rgb(var(--volt)), #2ED6C4 45%, rgb(var(--azure))); }
+
+  .glass {
+    background: rgb(var(--glass) / 0.64);
+    backdrop-filter: blur(14px) saturate(140%);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    border: 1px solid rgb(var(--line) / 0.8);
+  }
+  .card {
+    background: rgb(var(--surface));
+    border: 1px solid rgb(var(--line));
+    border-radius: 1rem;
+  }
+  .card-hover { transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease; }
+  .card-hover:hover { transform: translateY(-2px); border-color: rgb(var(--volt) / 0.5); box-shadow: 0 12px 30px -12px rgb(var(--volt) / 0.25); }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; font-weight: 600; border-radius: .75rem; transition: all .18s ease; }
+  .btn-primary { background: rgb(var(--volt)); color: #06130B; }
+  .btn-primary:hover { filter: brightness(1.06); transform: translateY(-1px); }
+  .btn-ghost { background: rgb(var(--surface2)); color: rgb(var(--fg)); border: 1px solid rgb(var(--line)); }
+  .btn-ghost:hover { border-color: rgb(var(--volt) / 0.5); }
+
+  .chip { display: inline-flex; align-items: center; gap: .35rem; padding: .25rem .6rem; border-radius: 999px; font-size: .75rem; font-weight: 600; background: rgb(var(--surface2)); border: 1px solid rgb(var(--line)); }
+}
