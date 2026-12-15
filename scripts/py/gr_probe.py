@@ -1,52 +1,38 @@
-"""Diagnostic probe for the Greek Volley League Women (Data Project, ID=19).
-Prints page structure so we can build the real scraper from facts, not guesses."""
-import re, sys, requests
+"""Probe a Data Project team-detail page to learn roster + stats structure."""
+import re, requests
 from bs4 import BeautifulSoup
 
 BASE = "https://eope-web.dataproject.com"
-ID = 19
 HEAD = {"User-Agent": "Mozilla/5.0 (VolleyRatingsBot)"}
 
-URLS = {
-    "players": f"{BASE}/CompetitionPlayerSearch.aspx?ID={ID}",
-    "teams": f"{BASE}/CompetitionTeamSearch.aspx?ID={ID}",
-    "rank_attack": f"{BASE}/BestPlayerRankingComplete.aspx?ID={ID}&rt=8",
-    "rank_scorer": f"{BASE}/BestPlayerRankingComplete.aspx?ID={ID}&rt=4",
-}
+def get(url):
+    r = requests.get(url, headers=HEAD, timeout=30); return r
 
-def probe(name, url):
-    print(f"\n{'='*60}\n{name}: {url}")
-    try:
-        r = requests.get(url, headers=HEAD, timeout=30)
-        print("status", r.status_code, "len", len(r.text))
-    except Exception as e:
-        print("FETCH ERROR", e); return
+for tid in [111]:
+    url = f"{BASE}/CompetitionTeamDetails.aspx?TeamID={tid}&ID=19"
+    print(f"\n==== TEAM {tid}: {url}")
+    r = get(url); print("status", r.status_code, "len", len(r.text))
     soup = BeautifulSoup(r.text, "html.parser")
-    print("title:", (soup.title.string or "").strip() if soup.title else None)
-    # unique href patterns that look like detail links
-    hrefs = set()
-    for a in soup.find_all("a", href=True):
-        h = a["href"]
-        if re.search(r"(Player|Team|Detail|Stat|Roster)", h, re.I):
-            hrefs.add(re.sub(r"=\d+", "=N", h))
-    print("link patterns:", sorted(hrefs)[:15])
-    # tables
+    # all links with params
+    pats = set(re.sub(r"=\d+", "=N", a["href"]) for a in soup.find_all("a", href=True) if re.search(r"Player|Detail|Stat", a["href"], re.I))
+    print("links:", sorted(pats)[:12])
     tables = soup.find_all("table")
     print("tables:", len(tables))
-    for i, t in enumerate(tables[:6]):
+    for i, t in enumerate(tables):
         rows = t.find_all("tr")
         if len(rows) < 2: continue
-        hdr = [c.get_text(" ", strip=True) for c in rows[0].find_all(["th", "td"])]
-        print(f"  table[{i}] rows={len(rows)} headers={hdr[:30]}")
-        for r2 in rows[1:3]:
-            cells = [c.get_text(" ", strip=True) for c in r2.find_all(["td", "th"])]
-            print("     row:", cells[:30])
-    # player-name-ish divs (Data Project often uses divs not tables)
-    for cls in ["PlayerName", "player", "RankingRow", "DivNomeGiocatore", "PlayerRow"]:
+        hdr = [c.get_text(" ", strip=True) for c in rows[0].find_all(["th","td"])]
+        if not any(h for h in hdr): hdr = [c.get_text(" ", strip=True) for c in rows[1].find_all(["th","td"])]
+        print(f"  table[{i}] rows={len(rows)} cols={len(hdr)} headers={hdr}")
+        for rr in rows[1:4]:
+            print("     ", [c.get_text(" ", strip=True) for c in rr.find_all(["td","th"])])
+    # player name divs / roster blocks
+    for cls in ["PlayerName","RosterRow","player","DivGiocatore","NomeGiocatore","role","Nazionalita"]:
         els = soup.find_all(class_=re.compile(cls, re.I))
-        if els:
-            print(f"  class~{cls}: {len(els)} e.g. {els[0].get_text(' ', strip=True)[:60]}")
-
-for name, url in URLS.items():
-    probe(name, url)
+        if els: print(f"  class~{cls}: {len(els)} e.g. '{els[0].get_text(' ',strip=True)[:50]}'")
+    # dump a slice of HTML around the first PlayerName to learn structure
+    pn = soup.find(class_=re.compile("PlayerName", re.I))
+    if pn:
+        print("  -- HTML around first PlayerName --")
+        print(str(pn.parent)[:1200])
 print("\nDONE")
