@@ -119,6 +119,29 @@ export default async function PlayerPage({ params }: { params: { locale: string;
         <SeasonStats seasons={seasons} />
       </div>
 
+      {/* career history (from our own multi-season data) */}
+      {seasons.length > 0 && (
+        <section className="mt-6 card rounded-3xl p-6">
+          <h2 className="mb-4 font-display text-lg font-bold">Career</h2>
+          <div className="space-y-2">
+            {seasons.map((s) => (
+              <div key={s.season} className="flex items-center justify-between gap-3 border-b border-border/40 pb-2 text-sm last:border-0 last:pb-0">
+                <div className="flex items-center gap-3">
+                  <span className="w-16 font-mono text-muted">{s.season}</span>
+                  <span className="font-medium">{s.club?.name ?? "—"}</span>
+                </div>
+                <div className="flex items-center gap-4 text-muted">
+                  <span className="tabular-nums">{s.matches} M · {s.sets} sets</span>
+                  <span className="tabular-nums">{(s.points / (s.sets || 1)).toFixed(1)} pts/set</span>
+                  {s.rating != null && <span className="font-display font-bold text-volt">{Math.round(s.rating)}</span>}
+                </div>
+              </div>
+            ))}
+          </div>
+          <p className="mt-3 text-xs text-muted">Career within tracked leagues. Club changes across seasons reflect transfers.</p>
+        </section>
+      )}
+
       {/* method note */}
       <section className="mt-6 card rounded-3xl border-dashed p-5">
         <div className="flex gap-3">
