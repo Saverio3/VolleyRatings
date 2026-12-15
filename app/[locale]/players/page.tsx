@@ -1,3 +1,4 @@
+export const revalidate = 0;
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import type { Metadata } from "next";
 import { getPlayers, getLeagues } from "@/lib/data";
