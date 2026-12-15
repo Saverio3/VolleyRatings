@@ -109,6 +109,34 @@ export async function getPlayerSeasons(slug: string): Promise<PlayerSeasonFull[]
   } catch (e) { console.error("getPlayerSeasons:", e); return []; }
 }
 
+/** Radar of cohort percentiles (0–100) computed live from the player's league-season. */
+export async function getRadar(slug: string): Promise<{ data: { metric: string; value: number }[]; cohortSize: number }> {
+  if (!USE_DB) { const p = seedStore.profile(slug); return { data: p?.radar ?? [], cohortSize: p?.cohortSize ?? 0 }; }
+  try {
+    const { data: pl } = (await db().from("players").select("id").eq("slug", slug).maybeSingle()) as { data: any };
+    if (!pl) return { data: [], cohortSize: 0 };
+    const cols = "player_id,league_id,season,sets_played,kills,attack_errors,attempts,blocks,aces,hit_pct,reception_exc,digs";
+    const { data: meRows } = (await db().from("player_seasons").select(cols).eq("player_id", pl.id).order("season", { ascending: false }).limit(1)) as { data: any[] };
+    const me: any = meRows?.[0]; if (!me) return { data: [], cohortSize: 0 };
+    const { data: co } = (await db().from("player_seasons").select(cols).eq("league_id", me.league_id).eq("season", me.season)) as { data: any[] };
+    const cohort = (co ?? []).filter((x) => (x.sets_played || 0) >= 10);
+    const N = cohort.length || 1;
+    const per = (x: any, f: string) => (Number(x[f]) || 0) / (x.sets_played || 1);
+    const hit = (x: any) => x.hit_pct ?? (x.attempts ? (x.kills - x.attack_errors) / x.attempts : null);
+    const pctile = (val: number | null, get: (x: any) => number | null) =>
+      val == null ? null : Math.round(cohort.filter((x) => { const v = get(x); return v != null && v <= val; }).length / N * 100);
+    const axes: { metric: string; val: number | null; get: (x: any) => number | null }[] = [
+      { metric: "Attack", val: hit(me), get: hit },
+      { metric: "Power", val: per(me, "kills"), get: (x) => per(x, "kills") },
+      { metric: "Block", val: per(me, "blocks"), get: (x) => per(x, "blocks") },
+      { metric: "Serve", val: per(me, "aces"), get: (x) => per(x, "aces") },
+      { metric: "Receive", val: me.reception_exc, get: (x) => x.reception_exc },
+    ];
+    if (me.digs != null) axes.push({ metric: "Dig", val: per(me, "digs"), get: (x) => per(x, "digs") });
+    return { data: axes.map((a) => ({ metric: a.metric, value: pctile(a.val, a.get) ?? 0 })), cohortSize: N };
+  } catch (e) { console.error("getRadar:", e); return { data: [], cohortSize: 0 }; }
+}
+
 export async function getProfile(slug: string) {
   return seedStore.profile(slug);
 }

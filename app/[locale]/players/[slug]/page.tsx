@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
-import { getPlayer, getPlayerSeasons, getProfile, getSimilar, topPlayerSlugs } from "@/lib/data";
+import { getPlayer, getPlayerSeasons, getRadar, getSimilar, topPlayerSlugs } from "@/lib/data";
 import { getSavedSlugs, getScoutNotes } from "@/lib/workspace-reads";
 import { getAccount, getAccountPlan } from "@/lib/auth";
 import { SaveButton } from "@/components/workspace/SaveButton";
@@ -42,8 +42,8 @@ export default async function PlayerPage({ params }: { params: { locale: string;
   const p = await getPlayer(params.slug);
   if (!p) notFound();
 
-  const [profile, seasons, similar, savedSlugs, notes, account, plan] = await Promise.all([
-    getProfile(p.slug), getPlayerSeasons(p.slug), getSimilar(p.slug, 8), getSavedSlugs(), getScoutNotes(p.slug), getAccount(), getAccountPlan(),
+  const [radar, seasons, similar, savedSlugs, notes, account, plan] = await Promise.all([
+    getRadar(p.slug), getPlayerSeasons(p.slug), getSimilar(p.slug, 8), getSavedSlugs(), getScoutNotes(p.slug), getAccount(), getAccountPlan(),
   ]);
   const band = p.ratingHigh != null && p.ratingLow != null ? Math.round(p.ratingHigh - p.ratingLow) : null;
 
@@ -112,8 +112,8 @@ export default async function PlayerPage({ params }: { params: { locale: string;
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <section className="card rounded-3xl p-6">
           <h2 className="mb-1 font-display text-lg font-bold">{t("profileTitle")}</h2>
-          <p className="mb-2 text-sm text-muted">{t("profileSub", { pos: positionMeta[p.position].full, n: profile?.cohortSize ?? 0 })}</p>
-          <ProfileRadar data={profile?.radar ?? []} />
+          <p className="mb-2 text-sm text-muted">Percentile vs {radar.cohortSize} players in {p.league.name}</p>
+          <ProfileRadar data={radar.data} />
         </section>
 
         <SeasonStats seasons={seasons} />
