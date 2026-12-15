@@ -1,38 +1,37 @@
-"""Probe a Data Project team-detail page to learn roster + stats structure."""
+"""Dump the exact nested structure of roster blocks + ranking pager."""
 import re, requests
 from bs4 import BeautifulSoup
-
 BASE = "https://eope-web.dataproject.com"
 HEAD = {"User-Agent": "Mozilla/5.0 (VolleyRatingsBot)"}
 
-def get(url):
-    r = requests.get(url, headers=HEAD, timeout=30); return r
+# 1) team detail roster blocks
+r = requests.get(f"{BASE}/CompetitionTeamDetails.aspx?TeamID=111&ID=19", headers=HEAD, timeout=30)
+soup = BeautifulSoup(r.text, "html.parser")
+print("=== TEAM DETAIL player-ish divs (non-empty) ===")
+n = 0
+for d in soup.find_all("div", class_=re.compile("player", re.I)):
+    txt = d.get_text(" ", strip=True)
+    if len(txt) > 3:
+        print(f"\n[div class={d.get('class')}] text='{txt[:120]}'")
+        print("  HTML:", re.sub(r"\s+"," ",str(d))[:600])
+        n += 1
+        if n >= 4: break
+# also look for anchors to player stats pages within team detail
+print("\n=== player links on team page ===")
+for a in soup.find_all("a", href=True):
+    if re.search(r"Player.*Detail|PlayerMatch|PlayerStat|GiocatoreDetail", a["href"], re.I):
+        print(a["href"], "->", a.get_text(" ", strip=True)[:40])
 
-for tid in [111]:
-    url = f"{BASE}/CompetitionTeamDetails.aspx?TeamID={tid}&ID=19"
-    print(f"\n==== TEAM {tid}: {url}")
-    r = get(url); print("status", r.status_code, "len", len(r.text))
-    soup = BeautifulSoup(r.text, "html.parser")
-    # all links with params
-    pats = set(re.sub(r"=\d+", "=N", a["href"]) for a in soup.find_all("a", href=True) if re.search(r"Player|Detail|Stat", a["href"], re.I))
-    print("links:", sorted(pats)[:12])
-    tables = soup.find_all("table")
-    print("tables:", len(tables))
-    for i, t in enumerate(tables):
-        rows = t.find_all("tr")
-        if len(rows) < 2: continue
-        hdr = [c.get_text(" ", strip=True) for c in rows[0].find_all(["th","td"])]
-        if not any(h for h in hdr): hdr = [c.get_text(" ", strip=True) for c in rows[1].find_all(["th","td"])]
-        print(f"  table[{i}] rows={len(rows)} cols={len(hdr)} headers={hdr}")
-        for rr in rows[1:4]:
-            print("     ", [c.get_text(" ", strip=True) for c in rr.find_all(["td","th"])])
-    # player name divs / roster blocks
-    for cls in ["PlayerName","RosterRow","player","DivGiocatore","NomeGiocatore","role","Nazionalita"]:
-        els = soup.find_all(class_=re.compile(cls, re.I))
-        if els: print(f"  class~{cls}: {len(els)} e.g. '{els[0].get_text(' ',strip=True)[:50]}'")
-    # dump a slice of HTML around the first PlayerName to learn structure
-    pn = soup.find(class_=re.compile("PlayerName", re.I))
-    if pn:
-        print("  -- HTML around first PlayerName --")
-        print(str(pn.parent)[:1200])
+# 2) ranking page: list ALL PlayerName + adjacent value, and show pager
+print("\n=== RANKING rt=8 attack ===")
+r2 = requests.get(f"{BASE}/BestPlayerRankingComplete.aspx?ID=19&rt=8", headers=HEAD, timeout=30)
+s2 = BeautifulSoup(r2.text, "html.parser")
+names = s2.find_all(class_=re.compile("PlayerName", re.I))
+print("PlayerName count:", len(names))
+for nm in names[:3]:
+    row = nm.find_parent(["tr","div","li"])
+    print("  ROW HTML:", re.sub(r"\s+"," ",str(row))[:500])
+# pager
+pager = s2.find(class_=re.compile("RadDataPager|Pager", re.I))
+print("pager:", re.sub(r"\s+"," ",str(pager))[:300] if pager else None)
 print("\nDONE")
