@@ -1,37 +1,42 @@
-"""Dump the exact nested structure of roster blocks + ranking pager."""
+"""Confirm team presence in ranking rows + pager mechanics + value format."""
 import re, requests
 from bs4 import BeautifulSoup
 BASE = "https://eope-web.dataproject.com"
 HEAD = {"User-Agent": "Mozilla/5.0 (VolleyRatingsBot)"}
 
-# 1) team detail roster blocks
-r = requests.get(f"{BASE}/CompetitionTeamDetails.aspx?TeamID=111&ID=19", headers=HEAD, timeout=30)
-soup = BeautifulSoup(r.text, "html.parser")
-print("=== TEAM DETAIL player-ish divs (non-empty) ===")
-n = 0
-for d in soup.find_all("div", class_=re.compile("player", re.I)):
-    txt = d.get_text(" ", strip=True)
-    if len(txt) > 3:
-        print(f"\n[div class={d.get('class')}] text='{txt[:120]}'")
-        print("  HTML:", re.sub(r"\s+"," ",str(d))[:600])
-        n += 1
-        if n >= 4: break
-# also look for anchors to player stats pages within team detail
-print("\n=== player links on team page ===")
-for a in soup.find_all("a", href=True):
-    if re.search(r"Player.*Detail|PlayerMatch|PlayerStat|GiocatoreDetail", a["href"], re.I):
-        print(a["href"], "->", a.get_text(" ", strip=True)[:40])
+r = requests.get(f"{BASE}/BestPlayerRankingComplete.aspx?ID=19&rt=8", headers=HEAD, timeout=30)
+s = BeautifulSoup(r.text, "html.parser")
 
-# 2) ranking page: list ALL PlayerName + adjacent value, and show pager
-print("\n=== RANKING rt=8 attack ===")
-r2 = requests.get(f"{BASE}/BestPlayerRankingComplete.aspx?ID=19&rt=8", headers=HEAD, timeout=30)
-s2 = BeautifulSoup(r2.text, "html.parser")
-names = s2.find_all(class_=re.compile("PlayerName", re.I))
-print("PlayerName count:", len(names))
-for nm in names[:3]:
-    row = nm.find_parent(["tr","div","li"])
-    print("  ROW HTML:", re.sub(r"\s+"," ",str(row))[:500])
-# pager
-pager = s2.find(class_=re.compile("RadDataPager|Pager", re.I))
-print("pager:", re.sub(r"\s+"," ",str(pager))[:300] if pager else None)
-print("\nDONE")
+# full HTML of the first full ranking row (parent block containing name)
+nm = s.find(class_=re.compile("Ranking_PlayerName", re.I))
+block = nm
+for _ in range(6):
+    block = block.parent
+    if block and re.search(r"team|logo|img", str(block), re.I): break
+print("=== FULL ROW BLOCK ===")
+print(re.sub(r"\s+"," ",str(block))[:2500])
+
+# team logos / TeamID anywhere near rows
+print("\n=== imgs with TeamLogo in whole page (first 6) ===")
+for img in s.find_all("img", src=re.compile("TeamLogo|Team", re.I))[:6]:
+    print(" ", img.get("src"), "| title=", img.get("title"), "| alt=", img.get("alt"))
+
+# all PlayerData values (stat) for page 1
+print("\n=== name : data (page1) ===")
+for pn in s.find_all(class_=re.compile("Ranking_PlayerName", re.I)):
+    row = pn.find_parent("div")
+    while row and "flex" not in (row.get("style") or ""): row = row.parent
+    pd = pn.find_parent().find_next(class_=re.compile("Ranking_PlayerData", re.I))
+    print(" ", pn.get_text(strip=True), "::", (pd.get_text(" ",strip=True)[:40] if pd else None))
+
+# pager page links (event targets)
+print("\n=== pager targets ===")
+for a in s.find_all("a", href=re.compile("__doPostBack.*RDP")):
+    m = re.search(r"__doPostBack\('([^']+)'", a["href"])
+    if m: print(" page", a.get_text(strip=True), "->", m.group(1))
+
+# hidden form fields present?
+for fid in ["__VIEWSTATE","__VIEWSTATEGENERATOR","__EVENTVALIDATION"]:
+    el = s.find("input", id=fid)
+    print(fid, "present" if el else "MISSING", (len(el.get("value","")) if el else 0))
+print("DONE")
