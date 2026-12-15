@@ -2,7 +2,7 @@ name: Seed database (NCAA)
 
 # One-click load of the committed NCAA women's dataset into Supabase.
 # Actions → "Seed database (NCAA)" → Run workflow.
-# Needs repo secrets: a Supabase URL and the SERVICE ROLE key (any of the names below).
+# Manual checkout because this repo uses SHA-256 object format (actions/checkout can't fetch it).
 
 on:
   workflow_dispatch:
@@ -11,8 +11,13 @@ jobs:
   seed:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with: { ref: main }
+      - name: Checkout (sha256-aware)
+        run: |
+          git init --object-format=sha256 .
+          git config --global --add safe.directory "$PWD"
+          git remote add origin https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
+          git -c protocol.version=2 fetch --depth=1 origin main
+          git checkout -b main FETCH_HEAD
       - uses: actions/setup-node@v4
         with: { node-version: "20" }
       - run: npm ci
