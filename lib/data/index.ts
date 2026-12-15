@@ -79,16 +79,42 @@ export async function getSimilar(slug: string, n = 6): Promise<Player[]> {
   return seedStore.similar(slug, n);
 }
 
+function leagueRow(r: any): League {
+  return { slug: r.slug, name: r.name, country: r.country, gender: r.gender ?? "women", tier: r.tier ?? 1, strengthCoefficient: Number(r.strength_coefficient ?? 1) };
+}
+function clubRow(r: any): Club {
+  return { slug: r.slug, name: r.name, country: r.country, leagueSlug: r.leagues?.slug ?? r.league?.slug ?? "", logoUrl: r.logo_url ?? null };
+}
 export async function getLeagues(): Promise<League[]> {
+  if (USE_DB) { try {
+    const { data, error } = await db().from("leagues").select("*").order("tier");
+    if (error) throw error;
+    if (data?.length) return data.map(leagueRow);
+  } catch (e) { console.error("getLeagues live→seed:", e); } }
   return seedStore.leagues();
 }
 export async function getLeague(slug: string): Promise<League | null> {
+  if (USE_DB) { try {
+    const { data, error } = await db().from("leagues").select("*").eq("slug", slug).maybeSingle();
+    if (error) throw error;
+    if (data) return leagueRow(data);
+  } catch (e) { console.error("getLeague live→seed:", e); } }
   return seedStore.league(slug);
 }
 export async function getClub(slug: string): Promise<Club | null> {
+  if (USE_DB) { try {
+    const { data, error } = await db().from("clubs").select("*, leagues(slug)").eq("slug", slug).maybeSingle();
+    if (error) throw error;
+    if (data) return clubRow(data);
+  } catch (e) { console.error("getClub live→seed:", e); } }
   return seedStore.club(slug);
 }
 export async function getClubsByLeague(slug: string): Promise<Club[]> {
+  if (USE_DB) { try {
+    const { data, error } = await db().from("clubs").select("*, leagues!inner(slug)").eq("leagues.slug", slug).order("name");
+    if (error) throw error;
+    if (data) return data.map(clubRow);
+  } catch (e) { console.error("getClubsByLeague live→seed:", e); } }
   return seedStore.clubsByLeague(slug);
 }
 export async function searchClubs(q: string): Promise<Club[]> {
