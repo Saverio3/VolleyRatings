@@ -7,6 +7,7 @@ import { Flag } from "@/components/ui/Flag";
 import { RankRow } from "@/components/cards/RankRow";
 
 export const dynamicParams = true;
+export const revalidate = 0;
 export function generateStaticParams() { return []; }
 
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {

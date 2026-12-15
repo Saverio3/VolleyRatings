@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
-import { getPlayer, getProfile, getSimilar, topPlayerSlugs } from "@/lib/data";
+import { getPlayer, getPlayerSeasons, getProfile, getSimilar, topPlayerSlugs } from "@/lib/data";
 import { getSavedSlugs, getScoutNotes } from "@/lib/workspace-reads";
 import { getAccount, getAccountPlan } from "@/lib/auth";
 import { SaveButton } from "@/components/workspace/SaveButton";
@@ -12,13 +12,14 @@ import { RatingBadge } from "@/components/ui/RatingBadge";
 import { PositionChip } from "@/components/ui/PositionChip";
 import { Flag } from "@/components/ui/Flag";
 import { ClubCrest } from "@/components/ui/ClubCrest";
-import { StatBar } from "@/components/ui/StatBar";
 import { ProfileRadar } from "@/components/player/ProfileRadar";
 import { PlayerCard } from "@/components/cards/PlayerCard";
+import { SeasonStats } from "@/components/player/SeasonStats";
 import { positionMeta } from "@/lib/ui/scales";
 import { Scale, Info, ArrowUpRight, FileDown } from "lucide-react";
 
 export const dynamicParams = true;
+export const revalidate = 0;
 
 export function generateStaticParams() {
   const slugs = topPlayerSlugs(48);
@@ -41,19 +42,10 @@ export default async function PlayerPage({ params }: { params: { locale: string;
   const p = await getPlayer(params.slug);
   if (!p) notFound();
 
-  const [profile, similar, savedSlugs, notes, account, plan] = await Promise.all([
-    getProfile(p.slug), getSimilar(p.slug, 8), getSavedSlugs(), getScoutNotes(p.slug), getAccount(), getAccountPlan(),
+  const [profile, seasons, similar, savedSlugs, notes, account, plan] = await Promise.all([
+    getProfile(p.slug), getPlayerSeasons(p.slug), getSimilar(p.slug, 8), getSavedSlugs(), getScoutNotes(p.slug), getAccount(), getAccountPlan(),
   ]);
   const band = p.ratingHigh != null && p.ratingLow != null ? Math.round(p.ratingHigh - p.ratingLow) : null;
-
-  const bars = [
-    { label: t("statHitting"), display: `${(p.stats.killPct * 100).toFixed(1)}%`, metric: "Attack" },
-    { label: t("statKills"), display: String(p.stats.kills), metric: "Power" },
-    { label: t("statBlocks"), display: String(p.stats.blocks), metric: "Block" },
-    { label: t("statDigs"), display: String(p.stats.digs), metric: "Dig" },
-    { label: t("statAces"), display: String(p.stats.aces), metric: "Serve" },
-    { label: t("statReceptions"), display: String(p.stats.receptions), metric: "Receive" },
-  ].map((b) => ({ ...b, pctl: profile?.radar.find((r) => r.metric === b.metric)?.value ?? 0 }));
 
   const jsonLd = {
     "@context": "https://schema.org", "@type": "Person", name: p.name,
@@ -124,16 +116,7 @@ export default async function PlayerPage({ params }: { params: { locale: string;
           <ProfileRadar data={profile?.radar ?? []} />
         </section>
 
-        <section className="card rounded-3xl p-6">
-          <h2 className="mb-4 font-display text-lg font-bold">{t("statsTitle")}</h2>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {bars.map((b) => (
-              <StatBar key={b.label} label={b.label} value={b.pctl} display={b.display}
-                color={b.pctl >= 70 ? "var(--volt)" : b.pctl >= 45 ? "var(--azure)" : "var(--amber)"} />
-            ))}
-          </div>
-          <p className="mt-4 text-xs text-muted">{t("statsNote")}</p>
-        </section>
+        <SeasonStats seasons={seasons} />
       </div>
 
       {/* method note */}
