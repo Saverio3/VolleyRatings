@@ -27,6 +27,7 @@ export default async function PlayersPage({
     getPlayers({
       q: one(searchParams.q),
       position: one(searchParams.position) as Position | undefined,
+      gender: one(searchParams.gender),
       country: one(searchParams.country),
       league: one(searchParams.league),
       season: one(searchParams.season),

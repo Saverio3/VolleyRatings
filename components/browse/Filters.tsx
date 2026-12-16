@@ -40,7 +40,8 @@ export function Filters({ leagues }: { leagues: League[] }) {
   const countries = [...new Set(leagues.map((l) => l.country).filter(Boolean))].sort(
     (a, b) => (COUNTRY_NAMES[a] ?? a).localeCompare(COUNTRY_NAMES[b] ?? b)
   );
-  const leagueOpts = country ? leagues.filter((l) => l.country === country) : leagues;
+  const gender = sp.get("gender") ?? "";
+  const leagueOpts = leagues.filter((l) => (!country || l.country === country) && (!gender || l.gender === gender));
 
   return (
     <div className={`flex flex-wrap items-center gap-2 ${pending ? "opacity-70" : ""}`}>
@@ -53,6 +54,12 @@ export function Filters({ leagues }: { leagues: League[] }) {
           className="h-10 w-full rounded-lg border border-line bg-surface pl-9 pr-3 text-sm focus:border-volt"
         />
       </div>
+
+      <select className={sel} value={sp.get("gender") ?? ""} onChange={(e) => setParam("gender", e.target.value)}>
+        <option value="">All</option>
+        <option value="women">Women</option>
+        <option value="men">Men</option>
+      </select>
 
       <select className={sel} value={country} onChange={(e) => setParam("country", e.target.value)}>
         <option value="">All countries</option>

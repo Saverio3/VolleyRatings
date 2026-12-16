@@ -49,6 +49,7 @@ export async function getPlayers(f: PlayerFilters): Promise<Paged<Player>> {
       if (f.season) q = q.eq("season", f.season);
       if (f.q) q = q.or(`name.ilike.%${f.q}%,club_name.ilike.%${f.q}%`);
       if (f.position) q = q.eq("position", f.position);
+      if (f.gender) q = q.eq("league_gender", f.gender);
       if (f.country) q = q.eq("league_country", f.country);
       if (f.league) q = q.eq("league_slug", f.league);
       if (f.club) q = q.eq("club_slug", f.club);
@@ -202,7 +203,11 @@ export async function getClubById(id: string): Promise<{ slug: string; name: str
 export async function getRoster(clubSlug: string): Promise<Player[]> {
   if (USE_DB) {
     try {
-      const { data, error } = (await db().from("player_catalog").select("*").eq("club_slug", clubSlug).not("rating", "is", null).order("rating", { ascending: false })) as { data: any[] | null; error: any };
+      // the club's most recent season = its current roster
+      const { data: sr } = (await db().from("player_season_catalog").select("season").eq("club_slug", clubSlug).order("season", { ascending: false }).limit(1)) as { data: any[] };
+      const season = sr?.[0]?.season;
+      if (!season) return [];
+      const { data, error } = (await db().from("player_season_catalog").select("*").eq("club_slug", clubSlug).eq("season", season).order("rating", { ascending: false, nullsFirst: false })) as { data: any[] | null; error: any };
       if (error) throw error;
       return (data ?? []).map(rowToPlayer);
     } catch (e) { console.error("getRoster live→seed:", e); }
