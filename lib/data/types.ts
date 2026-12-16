@@ -50,7 +50,9 @@ export type Player = {
 export type PlayerFilters = {
   q?: string;
   position?: Position;
+  country?: string;
   league?: string;
+  season?: string;
   club?: string;
   minRating?: number;
   sort?: "rating" | "name" | "kills" | "percentile";

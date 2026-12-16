@@ -43,9 +43,13 @@ export async function getPlayers(f: PlayerFilters): Promise<Paged<Player>> {
   if (USE_DB) {
     try {
       const page = f.page ?? 1, pageSize = f.pageSize ?? 24;
-      let q = db().from("player_catalog").select("*", { count: "exact" }).not("rating", "is", null);
+      // season-specific browsing uses the per-season view; otherwise latest-season catalog
+      const view = f.season ? "player_season_catalog" : "player_catalog";
+      let q = db().from(view).select("*", { count: "exact" }).not("rating", "is", null);
+      if (f.season) q = q.eq("season", f.season);
       if (f.q) q = q.or(`name.ilike.%${f.q}%,club_name.ilike.%${f.q}%`);
       if (f.position) q = q.eq("position", f.position);
+      if (f.country) q = q.eq("league_country", f.country);
       if (f.league) q = q.eq("league_slug", f.league);
       if (f.club) q = q.eq("club_slug", f.club);
       if (f.minRating != null) q = q.gte("rating", f.minRating);
