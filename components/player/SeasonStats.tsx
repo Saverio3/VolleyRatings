@@ -7,6 +7,7 @@ type S = {
   blocks: number; aces: number; serveErrors: number; receptions: number;
   hitPct: number | null; receptionExc: number | null; digs: number | null; points: number;
   raw: Record<string, any> | null; club: { slug: string; name: string } | null;
+  league: { slug: string; name: string } | null;
 };
 
 function pctFromRaw(v: any): number | null {
@@ -15,13 +16,27 @@ function pctFromRaw(v: any): number | null {
   return isNaN(n) ? null : n / 100;
 }
 
+const LKEY = (s: S) => s.league?.slug ?? "__none";
+const LNAME = (s: S) => s.league?.name ?? "Other";
+
 export function SeasonStats({ seasons }: { seasons: S[] }) {
+  // Distinct competitions (leagues + CEV cups), in order of first appearance (seasons are newest-first).
+  const leagues: { slug: string; name: string }[] = [];
+  for (const ss of seasons) {
+    const k = LKEY(ss);
+    if (!leagues.some((l) => l.slug === k)) leagues.push({ slug: k, name: LNAME(ss) });
+  }
+  const [leagueKey, setLeagueKey] = useState(leagues[0]?.slug ?? "__none");
   const [i, setI] = useState(0);
   const [perSet, setPerSet] = useState(false);
   if (!seasons.length) return null;
-  const s = seasons[i];
+
+  const filtered = seasons.filter((ss) => LKEY(ss) === leagueKey);
+  const safeI = Math.min(i, Math.max(0, filtered.length - 1));
+  const s = filtered[safeI] ?? seasons[0];
   const sets = s.sets || 1;
   const raw = s.raw || {};
+  const pickLeague = (k: string) => { setLeagueKey(k); setI(0); };
 
   const num = (v: number | null | undefined) =>
     v == null ? "—" : perSet ? (v / sets).toFixed(2) : String(Math.round(v));
@@ -64,11 +79,22 @@ export function SeasonStats({ seasons }: { seasons: S[] }) {
         </div>
       </div>
 
-      {seasons.length > 1 && (
+      {leagues.length > 1 && (
+        <div className="mb-3 flex flex-wrap gap-1.5">
+          {leagues.map((l) => (
+            <button key={l.slug} onClick={() => pickLeague(l.slug)}
+              className={`rounded-full px-3 py-1 text-sm ${l.slug === leagueKey ? "bg-azure text-black font-semibold" : "chip hover:text-azure"}`}>
+              {l.name}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {filtered.length > 1 && (
         <div className="mb-5 flex flex-wrap gap-1.5">
-          {seasons.map((ss, idx) => (
-            <button key={ss.season} onClick={() => setI(idx)}
-              className={`rounded-full px-3 py-1 text-sm ${idx === i ? "bg-fg text-bg font-semibold" : "chip hover:text-volt"}`}>
+          {filtered.map((ss, idx) => (
+            <button key={LKEY(ss) + "-" + ss.season} onClick={() => setI(idx)}
+              className={`rounded-full px-3 py-1 text-sm ${idx === safeI ? "bg-fg text-bg font-semibold" : "chip hover:text-volt"}`}>
               {ss.season}
             </button>
           ))}
@@ -107,7 +133,9 @@ export function SeasonStats({ seasons }: { seasons: S[] }) {
       </div>
 
       <p className="mt-4 text-xs text-muted">
-        Source: DataProject league stats. Digs aren’t collected in this feed (shown as “—”).
+        {leagueKey.startsWith("cev-")
+          ? "Source: CEV European Cups. This feed has no attack-attempt data, so hitting % is unavailable; rating is cev-v1 (per-set scoring + reception)."
+          : "Source: DataProject league stats. Digs aren’t collected in this feed (shown as “—”)."}
         {perSet ? " Per-set = total ÷ sets played." : ""}
       </p>
     </section>
