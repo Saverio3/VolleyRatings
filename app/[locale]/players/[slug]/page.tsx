@@ -125,10 +125,11 @@ export default async function PlayerPage({ params }: { params: { locale: string;
           <h2 className="mb-4 font-display text-lg font-bold">Career</h2>
           <div className="space-y-2">
             {seasons.map((s) => (
-              <div key={s.season} className="flex items-center justify-between gap-3 border-b border-border/40 pb-2 text-sm last:border-0 last:pb-0">
+              <div key={`${s.league?.slug ?? "x"}-${s.season}`} className="flex items-center justify-between gap-3 border-b border-border/40 pb-2 text-sm last:border-0 last:pb-0">
                 <div className="flex items-center gap-3">
                   <span className="w-16 font-mono text-muted">{s.season}</span>
                   <span className="font-medium">{s.club?.name ?? "—"}</span>
+                  {s.league && <span className="chip text-xs">{s.league.name}</span>}
                 </div>
                 <div className="flex items-center gap-4 text-muted">
                   <span className="tabular-nums">{s.matches} M · {s.sets} sets</span>

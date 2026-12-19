@@ -81,6 +81,7 @@ export type PlayerSeasonFull = {
   blocks: number; aces: number; serveErrors: number; receptions: number;
   hitPct: number | null; receptionExc: number | null; digs: number | null; points: number;
   raw: Record<string, any> | null; club: { slug: string; name: string } | null;
+  league: { slug: string; name: string } | null;
 };
 
 /** All seasons for a player with the full stat breakdown — powers the season selector + per-set panel. */
@@ -90,7 +91,7 @@ export async function getPlayerSeasons(slug: string): Promise<PlayerSeasonFull[]
     const { data: pl } = (await db().from("players").select("id").eq("slug", slug).maybeSingle()) as { data: any };
     if (!pl) return [];
     const { data: ps } = (await db().from("player_seasons")
-      .select("season,matches,sets_played,kills,attack_errors,attempts,blocks,aces,serve_errors,receptions,hit_pct,reception_exc,digs,points,raw,club_id")
+      .select("season,matches,sets_played,kills,attack_errors,attempts,blocks,aces,serve_errors,receptions,hit_pct,reception_exc,digs,points,raw,club_id,league_id,rating,rating_low,rating_high")
       .eq("player_id", pl.id).order("season", { ascending: false })) as { data: any[] };
     const { data: rt } = (await db().from("ratings").select("season,rating,rating_low,rating_high").eq("player_id", pl.id)) as { data: any[] };
     const rmap = new Map((rt ?? []).map((r) => [r.season, r]));
@@ -100,15 +101,28 @@ export async function getPlayerSeasons(slug: string): Promise<PlayerSeasonFull[]
       const { data: cs } = (await db().from("clubs").select("id,slug,name").in("id", cids)) as { data: any[] };
       (cs ?? []).forEach((c) => cmap.set(c.id, c));
     }
+    const lids = [...new Set((ps ?? []).map((x) => x.league_id).filter(Boolean))];
+    const lmap = new Map<string, any>();
+    if (lids.length) {
+      const { data: ls } = (await db().from("leagues").select("id,slug,name").in("id", lids)) as { data: any[] };
+      (ls ?? []).forEach((l) => lmap.set(l.id, l));
+    }
     return (ps ?? []).map((x) => {
-      const r: any = rmap.get(x.season); const c: any = x.club_id ? cmap.get(x.club_id) : null;
+      // Per-competition rating lives on player_seasons (covers CEV cups); fall back to the canonical ratings table.
+      const rFallback: any = rmap.get(x.season);
+      const rating = x.rating ?? rFallback?.rating ?? null;
+      const ratingLow = x.rating_low ?? rFallback?.rating_low ?? null;
+      const ratingHigh = x.rating_high ?? rFallback?.rating_high ?? null;
+      const c: any = x.club_id ? cmap.get(x.club_id) : null;
+      const l: any = x.league_id ? lmap.get(x.league_id) : null;
       return {
-        season: x.season, rating: r?.rating ?? null, ratingLow: r?.rating_low ?? null, ratingHigh: r?.rating_high ?? null,
+        season: x.season, rating, ratingLow, ratingHigh,
         matches: x.matches ?? 0, sets: x.sets_played ?? 0, kills: x.kills ?? 0, attackErrors: x.attack_errors ?? 0,
         attempts: x.attempts ?? 0, blocks: x.blocks ?? 0, aces: x.aces ?? 0, serveErrors: x.serve_errors ?? 0,
         receptions: x.receptions ?? 0, hitPct: x.hit_pct ?? null, receptionExc: x.reception_exc ?? null,
         digs: x.digs ?? null, points: Number(x.points ?? 0), raw: x.raw ?? null,
         club: c ? { slug: c.slug, name: c.name } : null,
+        league: l ? { slug: l.slug, name: l.name } : null,
       };
     });
   } catch (e) { console.error("getPlayerSeasons:", e); return []; }
