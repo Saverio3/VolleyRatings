@@ -40,8 +40,10 @@ export const site = {
       { key: "forClubs", href: "/for-clubs" },
       { key: "forAgents", href: "/for-agents" },
       { key: "forFans", href: "/for-fans" },
+      { key: "forAthletes", href: "/for-athletes" },
     ],
     company: [
+      { key: "howItWorks", href: "/how-it-works" },
       { key: "about", href: "/about" },
       { key: "brand", href: "/brand" },
       { key: "contact", href: "/contact" },

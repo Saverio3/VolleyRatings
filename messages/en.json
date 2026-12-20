@@ -19,7 +19,9 @@
     "signup": "Get started",
     "dashboard": "Dashboard",
     "search": "Search players, teams, leagues…",
-    "prospects": "Prospects"
+    "prospects": "Prospects",
+    "forAthletes": "For athletes",
+    "howItWorks": "How it works"
   },
   "home": {
     "heroEyebrow": "Volleyball scouting, finally quantified",

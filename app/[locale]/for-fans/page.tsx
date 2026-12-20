@@ -1,37 +1,40 @@
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { PageHeader } from "@/components/site/Prose";
-import { Scale, Trophy, Search } from "lucide-react";
+import { Trophy, Scale, Search, ArrowRight } from "lucide-react";
+import { MarketingHero, FeatureCard } from "@/components/marketing/MarketingHero";
 
 export const metadata: Metadata = {
   title: "For fans — VolleyRatings",
-  description: "Settle the debates. Rankings, head-to-head comparisons and league-adjusted ratings for volleyball fans.",
+  description: "Rankings that mean something, head-to-head comparisons and league-adjusted ratings — free for every volleyball fan.",
 };
 
 const features = [
-  { icon: Trophy, title: "Rankings that mean something", body: "Not raw kills — league-adjusted ratings that weigh who a player did it against." },
-  { icon: Scale, title: "Head-to-head", body: "Put any two players side by side and see who really edges it, position by position." },
-  { icon: Search, title: "Explore every league", body: "Browse the whole database free. Follow your club, your country, your favourites." },
+  { icon: Trophy, title: "Rankings that mean something", body: "Not raw kills — league-adjusted ratings that weigh who a player did it against, by position and by league." },
+  { icon: Scale, title: "Head-to-head", body: "Put any two players side by side and see who really edges it, skill by skill, on an overlaid profile." },
+  { icon: Search, title: "Explore every league", body: "Browse the whole database free — follow your club, your country, your favourites across 60 leagues." },
 ];
 
 export default function ForFansPage({ params }: { params: { locale: string } }) {
   setRequestLocale(params.locale);
   return (
-    <div className="mx-auto max-w-content px-4 py-14 sm:px-6">
-      <PageHeader title="Argue with numbers, not vibes" lead="Everything you need to settle the debate — free." />
-      <div className="grid gap-5 sm:grid-cols-3">
-        {features.map((f) => (
-          <div key={f.title} className="card rounded-2xl p-6">
-            <f.icon className="h-7 w-7 text-volt" />
-            <h2 className="mt-3 font-display text-lg font-bold">{f.title}</h2>
-            <p className="mt-1.5 text-muted">{f.body}</p>
-          </div>
-        ))}
-      </div>
-      <div className="mt-10 text-center">
-        <Link href="/rankings" className="btn btn-primary h-12 px-6">See the rankings</Link>
-      </div>
+    <div>
+      <MarketingHero
+        eyebrow="For fans & media"
+        title="Argue with numbers, not vibes"
+        lead="Who's really the best opposite in the world? Which young outside is about to break out? Settle it with league-adjusted ratings — completely free."
+        primary={{ href: "/rankings", label: "See the rankings" }}
+        secondary={{ href: "/players", label: "Browse players" }}
+        stats={[{ value: "Free", label: "Every player & ranking" }, { value: "25k+", label: "Players" }, { value: "60", label: "Leagues" }]}
+      />
+      <section className="mx-auto max-w-wide px-4 py-14 sm:px-6">
+        <div className="grid gap-5 sm:grid-cols-3">
+          {features.map((f) => <FeatureCard key={f.title} {...f} />)}
+        </div>
+        <div className="mt-10 text-center">
+          <Link href="/rankings" className="btn btn-primary btn-lg">See the rankings <ArrowRight className="h-4 w-4" /></Link>
+        </div>
+      </section>
     </div>
   );
 }
