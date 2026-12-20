@@ -93,8 +93,6 @@ export async function getPlayerSeasons(slug: string): Promise<PlayerSeasonFull[]
     const { data: ps } = (await db().from("player_seasons")
       .select("season,matches,sets_played,kills,attack_errors,attempts,blocks,aces,serve_errors,receptions,hit_pct,reception_exc,digs,points,raw,club_id,league_id,rating,rating_low,rating_high")
       .eq("player_id", pl.id).order("season", { ascending: false })) as { data: any[] };
-    const { data: rt } = (await db().from("ratings").select("season,rating,rating_low,rating_high").eq("player_id", pl.id)) as { data: any[] };
-    const rmap = new Map((rt ?? []).map((r) => [r.season, r]));
     const cids = [...new Set((ps ?? []).map((x) => x.club_id).filter(Boolean))];
     const cmap = new Map<string, any>();
     if (cids.length) {
@@ -108,11 +106,10 @@ export async function getPlayerSeasons(slug: string): Promise<PlayerSeasonFull[]
       (ls ?? []).forEach((l) => lmap.set(l.id, l));
     }
     return (ps ?? []).map((x) => {
-      // Per-competition rating lives on player_seasons (covers CEV cups); fall back to the canonical ratings table.
-      const rFallback: any = rmap.get(x.season);
-      const rating = x.rating ?? rFallback?.rating ?? null;
-      const ratingLow = x.rating_low ?? rFallback?.rating_low ?? null;
-      const ratingHigh = x.rating_high ?? rFallback?.rating_high ?? null;
+      // Per-season rating lives on player_seasons (source of truth; covers CEV cups).
+      const rating = x.rating ?? null;
+      const ratingLow = x.rating_low ?? null;
+      const ratingHigh = x.rating_high ?? null;
       const c: any = x.club_id ? cmap.get(x.club_id) : null;
       const l: any = x.league_id ? lmap.get(x.league_id) : null;
       return {
