@@ -35,7 +35,7 @@ export default async function LeaguePage({ params }: { params: { locale: string;
     <div className="mx-auto max-w-content px-4 py-10 sm:px-6">
       <nav className="mb-5 text-sm text-muted"><Link href="/leagues" className="hover:text-volt">{t("breadcrumb")}</Link> / <span className="text-fg">{l.name}</span></nav>
 
-      <header className="card flex flex-wrap items-center justify-between gap-4 rounded-3xl p-6">
+      <header className="card-elevated flex flex-wrap items-center justify-between gap-4 rounded-3xl p-6">
         <div className="flex items-center gap-4">
           <Flag country={l.country} className="!h-10 !w-14" />
           <div>
@@ -52,7 +52,7 @@ export default async function LeaguePage({ params }: { params: { locale: string;
       <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <section>
           <h2 className="mb-3 font-display text-xl font-bold">{t("topPlayers")}</h2>
-          <div className="card divide-y divide-line rounded-2xl p-2">
+          <div className="card-elevated divide-y divide-line rounded-2xl p-2">
             {top.map((p, i) => <RankRow key={p.slug} player={p} rank={i + 1} />)}
           </div>
           <Link href={`/rankings?league=${l.slug}`} className="btn btn-ghost mt-4 h-10 px-4 text-sm">{t("allRankings")}</Link>
@@ -61,7 +61,7 @@ export default async function LeaguePage({ params }: { params: { locale: string;
           <h2 className="mb-3 font-display text-xl font-bold">{t("clubsTitle")}</h2>
           <div className="grid gap-2">
             {clubs.slice(0, 60).map((c) => (
-              <Link key={c.slug} href={`/clubs/${c.slug}`} className="card card-hover flex items-center gap-2 rounded-xl px-4 py-3 text-sm">
+              <Link key={c.slug} href={`/clubs/${c.slug}`} className="card-elevated hover-lift flex items-center gap-2 rounded-xl px-4 py-3 text-sm">
                 <Flag country={c.country} /> <span className="truncate font-medium">{c.name}</span>
               </Link>
             ))}

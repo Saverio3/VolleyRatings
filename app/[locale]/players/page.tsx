@@ -31,6 +31,7 @@ export default async function PlayersPage({
       country: one(searchParams.country),
       league: one(searchParams.league),
       season: one(searchParams.season),
+      minRating: one(searchParams.minRating) ? Number(one(searchParams.minRating)) : undefined,
       sort: (one(searchParams.sort) as any) ?? "rating",
       page,
       pageSize: 24,
@@ -50,7 +51,7 @@ export default async function PlayersPage({
       </div>
 
       {rows.length === 0 ? (
-        <div className="card flex flex-col items-center gap-3 rounded-2xl px-6 py-16 text-center">
+        <div className="card-elevated flex flex-col items-center gap-3 rounded-2xl px-6 py-16 text-center">
           <SearchX className="h-8 w-8 text-muted" />
           <p className="font-medium">{t("emptyTitle")}</p>
           <p className="text-sm text-muted">{t("emptyBody")}</p>

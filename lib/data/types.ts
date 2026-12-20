@@ -44,6 +44,7 @@ export type Player = {
   ratingHigh: number | null;
   percentile: number | null;
   potential: number | null;
+  tier?: string | null;
   stats: SeasonStats;
 };
 

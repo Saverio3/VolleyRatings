@@ -20,7 +20,7 @@ export function Header() {
   return (
     <header className="sticky top-0 z-40 border-b border-line/70 bg-bg/70 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-wide items-center gap-4 px-4 sm:px-6">
-        <Link href="/" className="shrink-0" aria-label="VolleyRatings home"><Logo className="[&_svg]:h-7 [&_svg]:w-7" /></Link>
+        <Link href="/" className="shrink-0" aria-label="VolleyRatings home"><Logo className="[&_svg]:h-8 [&_svg]:w-8" /></Link>
 
         <nav className="ml-3 hidden items-center gap-0.5 lg:flex">
           {site.nav.map((item) => (

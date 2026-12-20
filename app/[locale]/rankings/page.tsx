@@ -58,7 +58,7 @@ export default async function RankingsPage({
         })}
       </div>
 
-      <div className="card divide-y divide-line rounded-2xl p-2">
+      <div className="card-elevated divide-y divide-line rounded-2xl p-2">
         {rows.length === 0
           ? <p className="px-4 py-12 text-center text-muted">{t("empty")}</p>
           : rows.map((p, i) => <RankRow key={p.slug} player={p} rank={i + 1} />)}

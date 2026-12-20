@@ -43,7 +43,7 @@ export function LeaguesClient({ leagues }: { leagues: LeagueView[] }) {
 
       <div className="grid gap-4 sm:grid-cols-2">
         {shown.map((l) => (
-          <Link key={l.slug} href={`/leagues/${l.slug}`} className="card card-hover group rounded-2xl p-5">
+          <Link key={l.slug} href={`/leagues/${l.slug}`} className="card-elevated hover-lift group rounded-2xl p-5">
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3">
                 <Flag country={l.country} className="!h-7 !w-10" />

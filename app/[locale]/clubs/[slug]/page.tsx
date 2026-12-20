@@ -33,7 +33,7 @@ export default async function ClubPage({ params }: { params: { locale: string; s
         {" "}/ <span className="text-fg">{c.name}</span>
       </nav>
 
-      <header className="card flex flex-wrap items-center justify-between gap-4 rounded-3xl p-6">
+      <header className="card-elevated flex flex-wrap items-center justify-between gap-4 rounded-3xl p-6">
         <div className="flex items-center gap-4">
           <div className="grid h-16 w-16 place-items-center rounded-2xl bg-surface2"><Flag country={c.country} className="!h-8 !w-11" /></div>
           <div>
@@ -55,7 +55,7 @@ export default async function ClubPage({ params }: { params: { locale: string; s
 
       <section className="mt-8">
         <h2 className="mb-3 font-display text-xl font-bold">{t("roster")}</h2>
-        <div className="card divide-y divide-line rounded-2xl p-2">
+        <div className="card-elevated divide-y divide-line rounded-2xl p-2">
           {roster.length === 0
             ? <p className="px-4 py-10 text-center text-muted">{t("empty")}</p>
             : roster.map((p, i) => <RankRow key={p.slug} player={p} rank={i + 1} />)}

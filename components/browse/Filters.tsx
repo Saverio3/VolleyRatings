@@ -81,6 +81,14 @@ export function Filters({ leagues }: { leagues: League[] }) {
         {POSITIONS.map((p) => <option key={p} value={p}>{positionMeta[p].full}</option>)}
       </select>
 
+      <select className={sel} value={sp.get("minRating") ?? ""} onChange={(e) => setParam("minRating", e.target.value)}>
+        <option value="">Any rating</option>
+        <option value="90">90+ (elite)</option>
+        <option value="85">85+</option>
+        <option value="80">80+</option>
+        <option value="70">70+</option>
+      </select>
+
       <select className={sel} value={sp.get("sort") ?? "rating"} onChange={(e) => setParam("sort", e.target.value)}>
         <option value="rating">{t("sortRating")}</option>
         <option value="percentile">{t("sortPercentile")}</option>

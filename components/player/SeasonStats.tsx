@@ -68,7 +68,7 @@ export function SeasonStats({ seasons }: { seasons: S[] }) {
   ];
 
   return (
-    <section className="card rounded-3xl p-6">
+    <section className="card-elevated rounded-3xl p-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-lg font-bold">Season stats</h2>
         <div className="inline-flex rounded-full bg-surface2 p-0.5 text-sm">

@@ -33,7 +33,7 @@ function rowToPlayer(r: any): Player {
     league: { slug: r.league_slug ?? "", name: r.league_name ?? "", country: r.league_country ?? "", gender: r.league_gender ?? "women" },
     season: r.season ?? "2024",
     rating: r.rating ?? null, ratingLow: r.rating_low ?? null, ratingHigh: r.rating_high ?? null,
-    percentile: r.percentile ?? null, potential: r.potential ?? null, stats,
+    percentile: r.percentile ?? null, potential: r.potential ?? null, tier: r.role ?? null, stats,
   };
 }
 
@@ -271,4 +271,17 @@ export async function getProspects(opts: { limit?: number; position?: string } =
       tier: r.tier, year: r.last_college_year, similar: Array.isArray(r.similar) ? r.similar : [],
     }));
   } catch (e) { console.error("getProspects:", e); return []; }
+}
+
+/** Prospect record for a single player (by slug), or null. */
+export async function getProspectBySlug(slug: string): Promise<Prospect | null> {
+  if (!USE_DB) return null;
+  try {
+    const { data, error } = (await db().from("prospect_catalog").select("*").eq("player_slug", slug).maybeSingle()) as { data: any; error: any };
+    if (error) throw error;
+    if (!data) return null;
+    return { slug: data.player_slug, name: data.name, position: data.position, nationality: data.nationality ?? null,
+      currentRating: data.current_rating, pPro: data.p_pro, pTop: data.p_top, proOutlook: data.pro_outlook,
+      tier: data.tier, year: data.last_college_year, similar: Array.isArray(data.similar) ? data.similar : [] };
+  } catch (e) { console.error("getProspectBySlug:", e); return null; }
 }
