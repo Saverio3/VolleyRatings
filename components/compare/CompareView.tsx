@@ -71,7 +71,7 @@ export function CompareView({ items, canUsePaid }: { items: CompareItem[]; canUs
       {/* selected + add */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((it, idx) => (
-          <div key={it.slug} className="card relative rounded-2xl p-4">
+          <div key={it.slug} className="card-elevated relative rounded-2xl p-4">
             <button onClick={() => remove(it.slug)} className="absolute right-3 top-3 text-muted hover:text-danger" aria-label="Remove">
               <X className="h-4 w-4" />
             </button>
@@ -89,7 +89,7 @@ export function CompareView({ items, canUsePaid }: { items: CompareItem[]; canUs
         ))}
 
         {canAdd && (
-          <div className="card relative rounded-2xl p-4">
+          <div className="card-elevated relative rounded-2xl p-4">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
               <input
@@ -112,7 +112,7 @@ export function CompareView({ items, canUsePaid }: { items: CompareItem[]; canUs
         )}
 
         {lockedSlot && (
-          <div className="card flex flex-col items-center justify-center gap-2 rounded-2xl border-dashed p-4 text-center">
+          <div className="card-elevated flex flex-col items-center justify-center gap-2 rounded-2xl border-dashed p-4 text-center">
             <Lock className="h-5 w-5 text-amber" />
             <p className="text-sm text-muted">{t("upgradeHint")}</p>
             <a href="/pricing" className="btn btn-primary h-8 px-3 text-xs">{t("upgradeCta")}</a>
@@ -121,11 +121,11 @@ export function CompareView({ items, canUsePaid }: { items: CompareItem[]; canUs
       </div>
 
       {items.length < 2 ? (
-        <p className="card rounded-2xl px-6 py-12 text-center text-muted">{t("needTwo")}</p>
+        <p className="card-elevated rounded-2xl px-6 py-12 text-center text-muted">{t("needTwo")}</p>
       ) : (
         <>
           {/* overlaid radar */}
-          <div className="card rounded-3xl p-6">
+          <div className="card-elevated rounded-3xl p-6">
             <h2 className="mb-2 font-display text-lg font-bold">{t("radarTitle")}</h2>
             <div className="h-[360px] w-full">
               <ResponsiveContainer>
@@ -145,7 +145,7 @@ export function CompareView({ items, canUsePaid }: { items: CompareItem[]; canUs
           </div>
 
           {/* stat table */}
-          <div className="card overflow-x-auto rounded-3xl p-2">
+          <div className="card-elevated overflow-x-auto rounded-3xl p-2">
             <table className="w-full min-w-[520px] text-sm">
               <thead>
                 <tr className="text-left text-muted">

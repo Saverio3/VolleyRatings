@@ -42,7 +42,7 @@ export default async function DashboardPage({ params }: { params: { locale: stri
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {tools.map((tool) => (
           <Link key={tool.href} href={tool.locked ? "/pricing" : (tool.href as any)}
-            className="card card-hover group relative flex flex-col gap-2 rounded-2xl p-5">
+            className="card-elevated hover-lift group relative flex flex-col gap-2 rounded-2xl p-5">
             <tool.icon className="h-6 w-6 text-volt" />
             <div className="font-display font-semibold">{tool.title}</div>
             <div className="text-sm text-muted">{tool.desc}</div>
@@ -58,7 +58,7 @@ export default async function DashboardPage({ params }: { params: { locale: stri
           <Link href="/players" className="inline-flex items-center gap-1 text-sm text-muted hover:text-volt">Browse <ArrowRight className="h-3.5 w-3.5" /></Link>
         </div>
         {shortlist.length === 0 ? (
-          <div className="card rounded-2xl px-6 py-12 text-center text-muted">
+          <div className="card-elevated rounded-2xl px-6 py-12 text-center text-muted">
             No saved players yet. Hit the bookmark on any player to build your shortlist.
           </div>
         ) : (
@@ -72,7 +72,7 @@ export default async function DashboardPage({ params }: { params: { locale: stri
       <section className="mt-10">
         <h2 className="mb-4 font-display text-xl font-bold">Saved searches</h2>
         {searches.length === 0 ? (
-          <div className="card rounded-2xl px-6 py-8 text-center text-sm text-muted">
+          <div className="card-elevated rounded-2xl px-6 py-8 text-center text-sm text-muted">
             Save a search from the player database to track new matches.
           </div>
         ) : (
@@ -80,7 +80,7 @@ export default async function DashboardPage({ params }: { params: { locale: stri
             {searches.map((s) => {
               const qs = new URLSearchParams(s.query ?? {}).toString();
               return (
-                <Link key={s.id} href={`/players?${qs}` as any} className="card card-hover flex items-center justify-between rounded-xl px-4 py-3 text-sm">
+                <Link key={s.id} href={`/players?${qs}` as any} className="card-elevated hover-lift flex items-center justify-between rounded-xl px-4 py-3 text-sm">
                   <span className="font-medium">{s.name}</span>
                   <span className="text-muted">{s.alert ? "Alerts on" : "Run"} →</span>
                 </Link>
@@ -95,7 +95,7 @@ export default async function DashboardPage({ params }: { params: { locale: stri
           <h2 className="mb-4 font-display text-xl font-bold">Shadow teams</h2>
           <div className="grid gap-2 sm:grid-cols-2">
             {shadowTeams.map((s) => (
-              <Link key={s.id} href={`/dashboard/shadow-team?id=${s.id}` as any} className="card card-hover flex items-center justify-between rounded-xl px-4 py-3 text-sm">
+              <Link key={s.id} href={`/dashboard/shadow-team?id=${s.id}` as any} className="card-elevated hover-lift flex items-center justify-between rounded-xl px-4 py-3 text-sm">
                 <span className="font-medium">{s.name}</span><span className="text-muted">{s.formation} →</span>
               </Link>
             ))}

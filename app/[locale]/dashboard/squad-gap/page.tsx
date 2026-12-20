@@ -11,6 +11,7 @@ import { ClubPicker } from "@/components/workspace/ClubPicker";
 import { positionMeta } from "@/lib/ui/scales";
 import { Flag } from "@/components/ui/Flag";
 import { RatingBadge } from "@/components/ui/RatingBadge";
+import { SquadRadar } from "@/components/workspace/SquadRadar";
 import { FileDown, CheckCircle2, AlertTriangle, MinusCircle, XCircle, TrendingUp, ShieldAlert, Trophy } from "lucide-react";
 
 export const metadata: Metadata = { title: "Squad analysis — VolleyRatings", robots: { index: false } };
@@ -56,7 +57,7 @@ export default async function SquadGapPage({ params, searchParams }: { params: {
 
       {/* headline metrics */}
       <div className="grid gap-4 sm:grid-cols-3">
-        <div className="card rounded-2xl p-5">
+        <div className="card-elevated rounded-2xl p-5">
           <div className="text-xs uppercase tracking-wide text-muted">Squad score</div>
           <div className="mt-1 flex items-end gap-2">
             <span className="font-display text-4xl font-extrabold tabular-nums">{g.composite ?? "–"}</span>
@@ -64,12 +65,12 @@ export default async function SquadGapPage({ params, searchParams }: { params: {
           </div>
           <div className="mt-1 text-sm text-muted">{g.compositePercentile}th percentile in league</div>
         </div>
-        <div className="card rounded-2xl p-5">
+        <div className="card-elevated rounded-2xl p-5">
           <div className="text-xs uppercase tracking-wide text-muted">Projected win rate</div>
           <div className="mt-1 font-display text-4xl font-extrabold tabular-nums">{g.projectedWinRate != null ? `${Math.round(g.projectedWinRate * 100)}%` : "–"}</div>
           <div className="mt-1 text-sm text-muted">from squad score (model)</div>
         </div>
-        <div className="card rounded-2xl p-5">
+        <div className="card-elevated rounded-2xl p-5">
           <div className="flex items-center gap-1.5 text-xs uppercase tracking-wide text-muted"><Trophy className="h-3.5 w-3.5" /> Biggest opportunity</div>
           {g.biggestOpportunity ? (
             <>
@@ -87,12 +88,19 @@ export default async function SquadGapPage({ params, searchParams }: { params: {
         </div>
       )}
 
+      {/* position-strength radar */}
+      <div className="mt-4 card-elevated rounded-2xl p-5">
+        <h3 className="font-display text-base font-bold">Position strength vs league</h3>
+        <p className="mb-1 text-xs text-muted">Starter average rating per position, against the league median.</p>
+        <SquadRadar data={g.positions.map((r) => ({ position: r.position, squad: r.clubAvg ?? 0, median: r.leagueMedian }))} />
+      </div>
+
       {/* per-position */}
       <div className="mt-6 space-y-3">
         {g.positions.map((row) => {
           const s = STATUS[row.status];
           return (
-            <div key={row.position} className="card rounded-2xl p-5">
+            <div key={row.position} className="card-elevated rounded-2xl p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <span className="font-display text-lg font-bold" style={{ color: `rgb(${positionMeta[row.position].color})` }}>{positionMeta[row.position].full}</span>
@@ -123,7 +131,7 @@ export default async function SquadGapPage({ params, searchParams }: { params: {
                   <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Targets — ranked by projected win-rate uplift</div>
                   <div className="grid gap-2 sm:grid-cols-2">
                     {row.targets.map(({ player: p, uplift }) => (
-                      <Link key={p.slug} href={`/players/${p.slug}`} className="card card-hover flex items-center gap-2 rounded-xl p-2.5 text-sm">
+                      <Link key={p.slug} href={`/players/${p.slug}`} className="card-elevated hover-lift flex items-center gap-2 rounded-xl p-2.5 text-sm">
                         <RatingBadge rating={p.rating} size={34} />
                         <span className="min-w-0 flex-1"><span className="block truncate font-medium">{p.name}</span><span className="flex items-center gap-1 truncate text-xs text-muted"><Flag country={p.club.country} /> {p.club.name}</span></span>
                         {uplift > 0 && <span className="shrink-0 rounded-md bg-volt/10 px-1.5 py-0.5 text-xs font-bold text-volt">+{uplift}pp</span>}

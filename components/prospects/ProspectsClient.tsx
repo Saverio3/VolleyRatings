@@ -2,8 +2,11 @@
 
 import { useMemo, useState } from "react";
 import { Search, TrendingUp } from "lucide-react";
+import { ScatterChart, Scatter, XAxis, YAxis, ZAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
 import { Link } from "@/i18n/navigation";
 import type { Prospect } from "@/lib/data";
+
+const tierColor = (t: string) => (t.startsWith("top") ? "rgb(var(--volt))" : t === "pro potential" ? "rgb(var(--azure))" : t === "fringe pro" ? "rgb(var(--amber))" : "rgb(var(--muted))");
 
 const POSITIONS = ["All", "OH", "OPP", "MB", "S", "L"] as const;
 const POS_LABEL: Record<string, string> = { OH: "Outside", OPP: "Opposite", MB: "Middle", S: "Setter", L: "Libero" };
@@ -23,6 +26,8 @@ export function ProspectsClient({ prospects }: { prospects: Prospect[] }) {
       .filter((p) => (needle ? p.name.toLowerCase().includes(needle) : true));
   }, [prospects, pos, q]);
 
+  const chartData = useMemo(() => rows.map((p) => ({ x: p.proOutlook, y: p.pTop * 100, name: p.name, tier: p.tier })), [rows]);
+
   if (!prospects.length) {
     return (
       <div className="card-elevated grid place-items-center gap-2 p-16 text-center">
@@ -35,6 +40,34 @@ export function ProspectsClient({ prospects }: { prospects: Prospect[] }) {
 
   return (
     <div>
+      {/* Outlook map */}
+      {chartData.length > 3 && (
+        <div className="card-elevated mb-6 rounded-2xl p-5">
+          <h3 className="font-display text-base font-bold">Outlook map</h3>
+          <p className="mb-2 text-xs text-muted">Each dot is a prospect — pro likelihood (across) vs chance of reaching a top league (up). Colour = tier.</p>
+          <div className="h-[320px] w-full">
+            <ResponsiveContainer>
+              <ScatterChart margin={{ top: 8, right: 14, bottom: 26, left: 2 }}>
+                <CartesianGrid stroke="rgb(var(--line))" strokeOpacity={0.5} />
+                <XAxis type="number" dataKey="x" domain={[0, 100]} tick={{ fill: "rgb(var(--muted))", fontSize: 11 }} label={{ value: "Pro outlook", position: "insideBottom", offset: -14, fill: "rgb(var(--muted))", fontSize: 12 }} />
+                <YAxis type="number" dataKey="y" domain={[0, 100]} tick={{ fill: "rgb(var(--muted))", fontSize: 11 }} label={{ value: "Top league %", angle: -90, position: "insideLeft", fill: "rgb(var(--muted))", fontSize: 12 }} />
+                <ZAxis range={[42, 42]} />
+                <Tooltip cursor={{ strokeDasharray: "3 3" }} content={({ active, payload }) =>
+                  active && payload && payload[0] ? (
+                    <div className="rounded-lg border border-line bg-surface px-3 py-2 text-xs shadow-xl">
+                      <div className="font-semibold">{(payload[0].payload as any).name}</div>
+                      <div className="text-muted">Outlook {Math.round((payload[0].payload as any).x)} · Top league {Math.round((payload[0].payload as any).y)}%</div>
+                    </div>
+                  ) : null} />
+                <Scatter data={chartData}>
+                  {chartData.map((d, i) => <Cell key={i} fill={tierColor(d.tier)} fillOpacity={0.85} />)}
+                </Scatter>
+              </ScatterChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      )}
+
       {/* Controls */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap gap-1.5">

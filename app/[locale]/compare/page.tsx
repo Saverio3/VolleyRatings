@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { getPlayer, getProfile } from "@/lib/data";
+import { getAccountPlan } from "@/lib/auth";
 import { CompareView, type CompareItem } from "@/components/compare/CompareView";
 
 export const metadata: Metadata = {
@@ -31,8 +32,8 @@ export default async function ComparePage({
   }));
   const items = loaded.filter(Boolean) as CompareItem[];
 
-  // TODO(Batch 4): derive canUsePaid from the signed-in user's plan.
-  const canUsePaid = false;
+  const plan = await getAccountPlan();
+  const canUsePaid = (plan.limits?.compareSlots ?? 2) > 2;
 
   return (
     <div className="mx-auto max-w-content px-4 py-10 sm:px-6">
