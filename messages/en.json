@@ -18,7 +18,8 @@
     "login": "Log in",
     "signup": "Get started",
     "dashboard": "Dashboard",
-    "search": "Search players, teams, leagues…"
+    "search": "Search players, teams, leagues…",
+    "prospects": "Prospects"
   },
   "home": {
     "heroEyebrow": "Volleyball scouting, finally quantified",
@@ -51,7 +52,7 @@
     "useCases": "Use cases",
     "company": "Company",
     "legal": "Legal",
-    "tagline": "The scouting intelligence volleyball has been missing.",
+    "tagline": "League-adjusted ratings, prospect projections and squad tools for the whole volleyball world.",
     "rights": "All rights reserved.",
     "disclaimer": "Ratings are statistical estimates, shown with uncertainty. VolleyRatings is independent and not affiliated with any league or federation."
   },

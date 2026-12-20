@@ -30,6 +30,7 @@ export const site = {
   footer: {
     product: [
       { key: "players", href: "/players" },
+      { key: "prospects", href: "/prospects" },
       { key: "rankings", href: "/rankings" },
       { key: "leagues", href: "/leagues" },
       { key: "compare", href: "/compare" },

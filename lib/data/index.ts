@@ -235,3 +235,40 @@ export async function getRankings(opts: { position?: Position; league?: string; 
 export function topPlayerSlugs(n = 300): string[] {
   return seedStore.allRatedSlugs().slice(0, n);
 }
+
+/** Headline counts for the landing hero (rated players, leagues, teams). */
+export async function getCounts(): Promise<{ players: number; leagues: number; teams: number }> {
+  if (USE_DB) {
+    try {
+      const [p, l, c] = await Promise.all([
+        db().from("player_catalog").select("player_id", { count: "exact", head: true }).not("rating", "is", null),
+        db().from("leagues").select("id", { count: "exact", head: true }),
+        db().from("clubs").select("id", { count: "exact", head: true }),
+      ]);
+      return { players: (p as any).count ?? 0, leagues: (l as any).count ?? 0, teams: (c as any).count ?? 0 };
+    } catch (e) { console.error("getCounts live→seed:", e); }
+  }
+  try { const all = seedStore.query({ pageSize: 1 } as any); return { players: all.total ?? 0, leagues: 0, teams: 0 }; }
+  catch { return { players: 0, leagues: 0, teams: 0 }; }
+}
+
+export type Prospect = {
+  slug: string; name: string; position: string; nationality: string | null;
+  currentRating: number | null; pPro: number; pTop: number; proOutlook: number;
+  tier: string; year: number | null; similar: { id: string; name: string }[];
+};
+/** NCAA college→pro prospects, ranked by probability of turning pro. */
+export async function getProspects(opts: { limit?: number; position?: string } = {}): Promise<Prospect[]> {
+  if (!USE_DB) return [];
+  try {
+    let q = db().from("prospect_catalog").select("*").order("p_pro", { ascending: false }).limit(opts.limit ?? 60);
+    if (opts.position) q = q.eq("position", opts.position);
+    const { data, error } = (await q) as { data: any[] | null; error: any };
+    if (error) throw error;
+    return (data ?? []).map((r: any) => ({
+      slug: r.player_slug, name: r.name, position: r.position, nationality: r.nationality ?? null,
+      currentRating: r.current_rating, pPro: r.p_pro, pTop: r.p_top, proOutlook: r.pro_outlook,
+      tier: r.tier, year: r.last_college_year, similar: Array.isArray(r.similar) ? r.similar : [],
+    }));
+  } catch (e) { console.error("getProspects:", e); return []; }
+}
