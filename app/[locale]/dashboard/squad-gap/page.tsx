@@ -11,7 +11,6 @@ import { ClubPicker } from "@/components/workspace/ClubPicker";
 import { positionMeta } from "@/lib/ui/scales";
 import { Flag } from "@/components/ui/Flag";
 import { RatingBadge } from "@/components/ui/RatingBadge";
-import { SquadRadar } from "@/components/workspace/SquadRadar";
 import { FileDown, CheckCircle2, AlertTriangle, MinusCircle, XCircle, TrendingUp, ShieldAlert, Trophy } from "lucide-react";
 
 export const metadata: Metadata = { title: "Squad analysis — VolleyRatings", robots: { index: false } };
@@ -87,13 +86,6 @@ export default async function SquadGapPage({ params, searchParams }: { params: {
           <span><strong className="text-fg">Depth risk:</strong> thin cover at {risks.map((r) => positionMeta[r.position].full).join(", ")} — one injury from a hole.</span>
         </div>
       )}
-
-      {/* position-strength radar */}
-      <div className="mt-4 card-elevated rounded-2xl p-5">
-        <h3 className="font-display text-base font-bold">Position strength vs league</h3>
-        <p className="mb-1 text-xs text-muted">Starter average rating per position, against the league median.</p>
-        <SquadRadar data={g.positions.map((r) => ({ position: r.position, squad: r.clubAvg ?? 0, median: r.leagueMedian }))} />
-      </div>
 
       {/* per-position */}
       <div className="mt-6 space-y-3">

@@ -132,7 +132,7 @@ export async function getRadar(slug: string): Promise<{ data: { metric: string; 
     const { data: pl } = (await db().from("players").select("id").eq("slug", slug).maybeSingle()) as { data: any };
     if (!pl) return { data: [], cohortSize: 0 };
     const cols = "player_id,league_id,season,sets_played,kills,attack_errors,attempts,blocks,aces,hit_pct,reception_exc,digs";
-    const { data: meRows } = (await db().from("player_seasons").select(cols).eq("player_id", pl.id).order("season", { ascending: false }).limit(1)) as { data: any[] };
+    const { data: meRows } = (await db().from("player_seasons").select(cols).eq("player_id", pl.id).gte("sets_played", 10).order("season", { ascending: false }).limit(1)) as { data: any[] };
     const me: any = meRows?.[0]; if (!me) return { data: [], cohortSize: 0 };
     const { data: co } = (await db().from("player_seasons").select(cols).eq("league_id", me.league_id).eq("season", me.season)) as { data: any[] };
     const cohort = (co ?? []).filter((x) => (x.sets_played || 0) >= 10);

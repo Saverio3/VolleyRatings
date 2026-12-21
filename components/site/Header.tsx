@@ -41,8 +41,8 @@ export function Header() {
             <Search className="h-4 w-4" />
             <span className="hidden text-sm text-muted sm:inline">Search</span>
           </Link>
-          <LanguageSwitcher />
-          <ThemeToggle />
+          <span className="hidden sm:inline-flex"><LanguageSwitcher /></span>
+          <span className="hidden sm:inline-flex"><ThemeToggle /></span>
           <AuthMenu />
           <button onClick={() => setOpen((o) => !o)} className="btn btn-outline h-9 w-9 p-0 lg:hidden" aria-label="Menu">
             {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
@@ -59,6 +59,11 @@ export function Header() {
               </Link>
             ))}
             <div className="mt-2"><AuthMenu stacked /></div>
+            <div className="mt-3 flex items-center gap-3 border-t border-line pt-3">
+              <ThemeToggle />
+              <LanguageSwitcher />
+              <span className="text-xs text-muted">Theme &amp; language</span>
+            </div>
           </nav>
         </div>
       )}

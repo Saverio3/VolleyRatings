@@ -12,7 +12,7 @@ import { RatingBadge } from "@/components/ui/RatingBadge";
 import { PositionChip } from "@/components/ui/PositionChip";
 import { Flag } from "@/components/ui/Flag";
 import { ClubCrest } from "@/components/ui/ClubCrest";
-import { ProfileRadar } from "@/components/player/ProfileRadar";
+import { ProfileBars } from "@/components/player/ProfileBars";
 import { PlayerCard } from "@/components/cards/PlayerCard";
 import { SeasonStats } from "@/components/player/SeasonStats";
 import { positionMeta } from "@/lib/ui/scales";
@@ -113,8 +113,8 @@ export default async function PlayerPage({ params }: { params: { locale: string;
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <section className="card-elevated rounded-3xl p-6">
           <h2 className="mb-1 font-display text-lg font-bold">{t("profileTitle")}</h2>
-          <p className="mb-2 text-sm text-muted">Percentile vs {radar.cohortSize} players in {p.league.name}</p>
-          <ProfileRadar data={radar.data} />
+          <p className="mb-4 text-sm text-muted">{radar.cohortSize >= 10 ? `Percentile vs ${radar.cohortSize} ${p.position} players in ${p.league.name}` : "Percentile within position"}</p>
+          <ProfileBars data={radar.data} />
         </section>
 
         <SeasonStats seasons={seasons} />

@@ -23,7 +23,7 @@ export default async function Home({ params }: { params: { locale: string } }) {
 
         <div className="mx-auto grid max-w-wide items-center gap-12 px-4 pb-20 pt-16 sm:px-6 sm:pt-24 lg:grid-cols-[1.05fr_0.95fr] lg:pb-28">
           {/* Left */}
-          <div>
+          <div className="min-w-0">
             <span className="chip reveal text-volt" style={{ ["--i" as any]: 0 }}>
               <span className="h-1.5 w-1.5 rounded-full bg-volt" /> Women&apos;s &amp; men&apos;s volleyball · live data
             </span>
@@ -46,10 +46,10 @@ export default async function Home({ params }: { params: { locale: string } }) {
             </div>
 
             {/* Live stat row */}
-            <div className="reveal mt-10 grid max-w-xl grid-cols-3 gap-6 border-t border-line pt-6" style={{ ["--i" as any]: 5 }}>
-              <div className="stat"><span className="stat-value text-2xl sm:text-3xl text-volt"><CountUp value={counts.players || 25000} />+</span><span className="stat-label mt-1">Players rated</span></div>
-              <div className="stat"><span className="stat-value text-2xl sm:text-3xl"><CountUp value={counts.leagues || 60} /></span><span className="stat-label mt-1">Leagues</span></div>
-              <div className="stat"><span className="stat-value text-2xl sm:text-3xl"><CountUp value={counts.teams || 1685} /></span><span className="stat-label mt-1">Teams</span></div>
+            <div className="reveal mt-10 grid max-w-xl grid-cols-3 gap-4 sm:gap-6 border-t border-line pt-6" style={{ ["--i" as any]: 5 }}>
+              <div className="stat min-w-0"><span className="stat-value text-xl sm:text-3xl text-volt"><CountUp value={counts.players || 25000} />+</span><span className="stat-label mt-1">Players rated</span></div>
+              <div className="stat min-w-0"><span className="stat-value text-xl sm:text-3xl"><CountUp value={counts.leagues || 60} /></span><span className="stat-label mt-1">Leagues</span></div>
+              <div className="stat min-w-0"><span className="stat-value text-xl sm:text-3xl"><CountUp value={counts.teams || 1685} /></span><span className="stat-label mt-1">Teams</span></div>
             </div>
           </div>
 

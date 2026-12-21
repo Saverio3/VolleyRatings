@@ -34,12 +34,12 @@ export function SeasonStats({ seasons }: { seasons: S[] }) {
   const filtered = seasons.filter((ss) => LKEY(ss) === leagueKey);
   const safeI = Math.min(i, Math.max(0, filtered.length - 1));
   const s = filtered[safeI] ?? seasons[0];
-  const sets = s.sets || 1;
+  const sets = s.sets || 0;
   const raw = s.raw || {};
   const pickLeague = (k: string) => { setLeagueKey(k); setI(0); };
 
   const num = (v: number | null | undefined) =>
-    v == null ? "—" : perSet ? (v / sets).toFixed(2) : String(Math.round(v));
+    v == null ? "—" : perSet ? (sets ? (v / sets).toFixed(2) : "—") : String(Math.round(v));
   const pct = (v: number | null) => (v == null ? "—" : (v * 100).toFixed(1) + "%");
   const serveTotal = ["s_err", "s_ex", "s_half", "s_neg", "s_pos", "s_ace"]
     .reduce((a, k) => a + (Number(raw[k]) || 0), 0);
@@ -64,7 +64,7 @@ export function SeasonStats({ seasons }: { seasons: S[] }) {
 
   const header: [string, string][] = [
     ["Matches", String(s.matches || "—")], ["Sets", String(s.sets || "—")],
-    ["Points", num(s.points)], ["Points/set", (s.points / sets).toFixed(2)],
+    ["Points", num(s.points)], ["Points/set", sets ? (s.points / sets).toFixed(2) : "—"],
   ];
 
   return (
