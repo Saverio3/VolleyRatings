@@ -4,9 +4,10 @@ import { useMemo, useState } from "react";
 import { Search, TrendingUp } from "lucide-react";
 import { ScatterChart, Scatter, XAxis, YAxis, ZAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
 import { Link } from "@/i18n/navigation";
-import type { Prospect } from "@/lib/data";
+import type { Prospect, ProspectPoint } from "@/lib/data";
 
 const tierColor = (t: string) => (t.startsWith("top") ? "rgb(var(--volt))" : t === "pro potential" ? "rgb(var(--azure))" : t === "fringe pro" ? "rgb(var(--amber))" : "rgb(var(--muted))");
+function tc(s: string) { return s.replace(/\b([A-ZÀ-Þ][A-ZÀ-Þ'’-]{1,})\b/g, (w) => w[0] + w.slice(1).toLowerCase()); }
 
 const POSITIONS = ["All", "OH", "OPP", "MB", "S", "L"] as const;
 const POS_LABEL: Record<string, string> = { OH: "Outside", OPP: "Opposite", MB: "Middle", S: "Setter", L: "Libero" };
@@ -15,7 +16,7 @@ const TIER_LABEL: Record<string, string> = {
 };
 const tierClass = (t: string) => (t.startsWith("top") ? "tier-high" : t === "pro potential" ? "tier-med" : "tier-low");
 
-export function ProspectsClient({ prospects }: { prospects: Prospect[] }) {
+export function ProspectsClient({ prospects, cloud }: { prospects: Prospect[]; cloud: ProspectPoint[] }) {
   const [pos, setPos] = useState<string>("All");
   const [q, setQ] = useState("");
 
@@ -26,7 +27,15 @@ export function ProspectsClient({ prospects }: { prospects: Prospect[] }) {
       .filter((p) => (needle ? p.name.toLowerCase().includes(needle) : true));
   }, [prospects, pos, q]);
 
-  const chartData = useMemo(() => rows.map((p) => ({ x: p.proOutlook, y: p.pTop * 100, name: p.name, tier: p.tier })), [rows]);
+  const cloudRows = useMemo(() => (pos === "All" ? cloud : cloud.filter((c) => c.position === pos)), [cloud, pos]);
+  const chartData = useMemo(() => cloudRows.map((p) => ({ x: p.proOutlook, y: p.pTop * 100, tier: p.tier })), [cloudRows]);
+  const tierDist = useMemo(() => {
+    const order = ["top-league potential", "pro potential", "fringe pro", "developmental"];
+    const counts: Record<string, number> = {};
+    cloudRows.forEach((c) => { counts[c.tier] = (counts[c.tier] || 0) + 1; });
+    const tot = cloudRows.length || 1;
+    return order.map((t) => ({ tier: t, pct: Math.round((100 * (counts[t] || 0)) / tot) }));
+  }, [cloudRows]);
 
   if (!prospects.length) {
     return (
@@ -40,11 +49,24 @@ export function ProspectsClient({ prospects }: { prospects: Prospect[] }) {
 
   return (
     <div>
+      {/* Tier distribution */}
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {tierDist.map((d) => (
+          <div key={d.tier} className="card-elevated rounded-2xl p-4">
+            <div className="flex items-center gap-2">
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: tierColor(d.tier) }} />
+              <span className="text-xs font-semibold text-muted">{TIER_LABEL[d.tier] ?? d.tier}</span>
+            </div>
+            <div className="num mt-1 font-display text-3xl font-extrabold">{d.pct}%</div>
+          </div>
+        ))}
+      </div>
+
       {/* Outlook map */}
       {chartData.length > 3 && (
         <div className="card-elevated mb-6 rounded-2xl p-5">
           <h3 className="font-display text-base font-bold">Outlook map</h3>
-          <p className="mb-2 text-xs text-muted">Each dot is a prospect — pro likelihood (across) vs chance of reaching a top league (up). Colour = tier.</p>
+          <p className="mb-2 text-xs text-muted">Each dot is a D1 prospect — pro likelihood (across) vs chance of reaching a top league (up). Colour = tier. Showing a representative sample{pos !== "All" ? ` of ${POS_LABEL[pos]}s` : ""}.</p>
           <div className="h-[320px] w-full">
             <ResponsiveContainer>
               <ScatterChart margin={{ top: 8, right: 14, bottom: 26, left: 2 }}>
@@ -55,7 +77,7 @@ export function ProspectsClient({ prospects }: { prospects: Prospect[] }) {
                 <Tooltip cursor={{ strokeDasharray: "3 3" }} content={({ active, payload }) =>
                   active && payload && payload[0] ? (
                     <div className="rounded-lg border border-line bg-surface px-3 py-2 text-xs shadow-xl">
-                      <div className="font-semibold">{(payload[0].payload as any).name}</div>
+                      <div className="font-semibold">{TIER_LABEL[(payload[0].payload as any).tier] ?? (payload[0].payload as any).tier}</div>
                       <div className="text-muted">Outlook {Math.round((payload[0].payload as any).x)} · Top league {Math.round((payload[0].payload as any).y)}%</div>
                     </div>
                   ) : null} />
@@ -102,9 +124,9 @@ export function ProspectsClient({ prospects }: { prospects: Prospect[] }) {
 
               <div className="min-w-0">
                 {p.slug ? (
-                  <Link href={`/players/${p.slug}`} className="block truncate font-semibold hover:text-volt">{p.name}</Link>
+                  <Link href={`/players/${p.slug}`} className="block truncate font-semibold hover:text-volt">{tc(p.name)}</Link>
                 ) : (
-                  <span className="block truncate font-semibold">{p.name}</span>
+                  <span className="block truncate font-semibold">{tc(p.name)}</span>
                 )}
                 <span className="text-xs text-muted">{POS_LABEL[p.position] ?? p.position}{p.year ? ` · class of ${p.year}` : ""}</span>
               </div>
@@ -130,7 +152,7 @@ export function ProspectsClient({ prospects }: { prospects: Prospect[] }) {
 
               <div className="hidden min-w-0 lg:block">
                 {p.similar.length ? (
-                  <span className="truncate text-xs text-muted">{p.similar.slice(0, 2).map((s) => s.name).join(", ")}</span>
+                  <span className="truncate text-xs text-muted">{p.similar.slice(0, 2).map((s) => tc(s.name)).join(", ")}</span>
                 ) : <span className="text-xs text-muted">—</span>}
               </div>
             </div>

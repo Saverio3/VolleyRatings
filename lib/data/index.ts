@@ -277,6 +277,17 @@ export type Prospect = {
   currentRating: number | null; pPro: number; pTop: number; proOutlook: number;
   tier: string; year: number | null; similar: { id: string; name: string }[];
 };
+export type ProspectPoint = { position: string; proOutlook: number; pTop: number; tier: string };
+/** A representative sample of the whole prospect population — for the outlook scatter. */
+export async function getProspectCloud(limit = 800): Promise<ProspectPoint[]> {
+  if (!USE_DB) return [];
+  try {
+    const { data, error } = (await db().from("prospect_catalog").select("position,pro_outlook,p_top,tier").order("player_slug").limit(limit)) as { data: any[] | null; error: any };
+    if (error) throw error;
+    return (data ?? []).map((r) => ({ position: r.position, proOutlook: r.pro_outlook, pTop: r.p_top, tier: r.tier }));
+  } catch (e) { console.error("getProspectCloud:", e); return []; }
+}
+
 /** NCAA college→pro prospects, ranked by probability of turning pro. */
 export async function getProspects(opts: { limit?: number; position?: string } = {}): Promise<Prospect[]> {
   if (!USE_DB) return [];

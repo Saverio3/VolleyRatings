@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import { TrendingUp } from "lucide-react";
-import { getProspects } from "@/lib/data";
+import { getProspects, getProspectCloud } from "@/lib/data";
 import { ProspectsClient } from "@/components/prospects/ProspectsClient";
 
 export const metadata: Metadata = {
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default async function ProspectsPage({ params }: { params: { locale: string } }) {
   setRequestLocale(params.locale);
-  const prospects = await getProspects({ limit: 120 });
+  const [prospects, cloud] = await Promise.all([getProspects({ limit: 120 }), getProspectCloud(800)]);
 
   return (
     <div className="court-bg">
@@ -32,7 +32,7 @@ export default async function ProspectsPage({ params }: { params: { locale: stri
       </section>
 
       <section className="mx-auto max-w-wide px-4 py-10 sm:px-6">
-        <ProspectsClient prospects={prospects} />
+        <ProspectsClient prospects={prospects} cloud={cloud} />
       </section>
     </div>
   );
