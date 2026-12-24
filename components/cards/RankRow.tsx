@@ -5,6 +5,8 @@ import { PositionChip } from "@/components/ui/PositionChip";
 import { Flag } from "@/components/ui/Flag";
 import { ClubCrest } from "@/components/ui/ClubCrest";
 
+function tc(s: string) { return s.replace(/\b([A-ZÀ-Þ][A-ZÀ-Þ'’-]{1,})\b/g, (w) => w[0] + w.slice(1).toLowerCase()); }
+
 export function RankRow({ player, rank }: { player: Player; rank: number }) {
   const p = player;
   return (
@@ -20,7 +22,7 @@ export function RankRow({ player, rank }: { player: Player; rank: number }) {
         <span className="min-w-0">
           <span className="flex items-center gap-1.5">
             {p.nationality && <Flag country={p.nationality} />}
-            <span className="truncate font-medium group-hover:text-volt">{p.name}</span>
+            <span className="truncate font-medium group-hover:text-volt">{tc(p.name)}</span>
           </span>
           <span className="flex items-center gap-1.5 truncate text-xs text-muted">
             <ClubCrest name={p.club.name} logoUrl={p.club.logoUrl} size={14} /> {p.club.name}
