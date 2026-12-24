@@ -61,7 +61,7 @@ export const plans: Plan[] = [
   },
   {
     key: "pro",
-    name: "Pro",
+    name: "Player Pro",
     priceMonthly: 35,
     priceYearly: 350,
     seats: 1,
@@ -77,7 +77,7 @@ export const plans: Plan[] = [
   },
   {
     key: "club",
-    name: "Club",
+    name: "Scout",
     priceMonthly: 179,
     priceYearly: 1790,
     seats: 3,

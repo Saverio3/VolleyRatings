@@ -65,7 +65,7 @@ export function AuthForm({ mode }: { mode: "signin" | "signup" }) {
   return (
     <div className="mx-auto flex min-h-[70vh] max-w-md flex-col justify-center px-4 py-12">
       <div className="mb-8 flex justify-center"><Logo /></div>
-      <div className="card rounded-3xl p-6 sm:p-8">
+      <div className="card-elevated ring-gradient glow-volt rounded-3xl p-6 sm:p-8">
         <h1 className="font-display text-2xl font-bold">{isSignup ? "Create your account" : "Welcome back"}</h1>
         <p className="mt-1 text-sm text-muted">
           {isSignup ? "Free forever to browse every rating." : "Sign in to your scouting workspace."}
