@@ -188,10 +188,10 @@ export default async function Home({ params }: { params: { locale: string } }) {
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            { icon: GraduationCap, who: "Students", href: "/for-athletes", body: "Turn your stats into a rating colleges understand — and see your real recruiting odds." },
-            { icon: TrendingUp, who: "College athletes", href: "/prospects", body: "Track your growth and get an honest read on your pro potential at home and abroad." },
-            { icon: Medal, who: "Pro athletes", href: "/rankings", body: "See exactly where you stand in the world, by position and by league." },
-            { icon: Building2, who: "Coaches & scouts", href: "/for-clubs", body: "Find, shortlist and compare talent anywhere on one comparable scale." },
+            { icon: GraduationCap, who: "Students", href: "/students", body: "Turn your stats into a rating colleges understand — and see your real recruiting odds." },
+            { icon: TrendingUp, who: "College athletes", href: "/college", body: "Track your growth and get an honest read on your pro potential at home and abroad." },
+            { icon: Medal, who: "Pro athletes", href: "/pro", body: "See exactly where you stand in the world, by position and by league." },
+            { icon: Building2, who: "Coaches & scouts", href: "/coaches", body: "Find, shortlist and compare talent anywhere on one comparable scale." },
           ].map((c) => (
             <Link key={c.who} href={c.href} className="card-elevated hover-lift group flex flex-col p-6">
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-volt/12 text-volt"><c.icon className="h-5 w-5" /></div>
