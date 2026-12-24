@@ -21,7 +21,11 @@
     "search": "Search players, teams, leagues…",
     "prospects": "Prospects",
     "forAthletes": "For athletes",
-    "howItWorks": "How it works"
+    "howItWorks": "How it works",
+    "students": "Students",
+    "college": "College",
+    "pro": "Pro",
+    "coaches": "Coaches"
   },
   "home": {
     "heroEyebrow": "Volleyball scouting, finally quantified",

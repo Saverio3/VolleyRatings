@@ -18,7 +18,11 @@
     "login": "Log in",
     "signup": "Get started",
     "dashboard": "Dashboard",
-    "search": "Search players, teams, leagues…"
+    "search": "Search players, teams, leagues…",
+    "students": "Öğrenciler",
+    "college": "Üniversite",
+    "pro": "Profesyonel",
+    "coaches": "Antrenörler"
   },
   "home": {
     "heroEyebrow": "Volleyball scouting, finally quantified",

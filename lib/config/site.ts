@@ -23,8 +23,8 @@ export const site = {
     { key: "players", href: "/players" },
     { key: "rankings", href: "/rankings" },
     { key: "leagues", href: "/leagues" },
-    { key: "forClubs", href: "/for-clubs" },
-    { key: "forAgents", href: "/for-agents" },
+    { key: "students", href: "/students" },
+    { key: "coaches", href: "/coaches" },
     { key: "pricing", href: "/pricing" },
   ],
   footer: {
@@ -37,10 +37,10 @@ export const site = {
       { key: "pricing", href: "/pricing" },
     ],
     useCases: [
-      { key: "forClubs", href: "/for-clubs" },
-      { key: "forAgents", href: "/for-agents" },
-      { key: "forFans", href: "/for-fans" },
-      { key: "forAthletes", href: "/for-athletes" },
+      { key: "students", href: "/students" },
+      { key: "college", href: "/college" },
+      { key: "pro", href: "/pro" },
+      { key: "coaches", href: "/coaches" },
     ],
     company: [
       { key: "howItWorks", href: "/how-it-works" },
