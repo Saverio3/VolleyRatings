@@ -222,9 +222,9 @@ export default async function Home({ params }: { params: { locale: string } }) {
         </div>
         <div className="grid gap-4 md:grid-cols-3">
           {[
-            { name: "Free", price: "£0", tag: "For fans", points: ["Every player & ranking", "Search and compare", "Public player cards"], cta: "Create account", href: "/signup", feat: false },
-            { name: "Player Pro", price: "£99/yr", tag: "For athletes", points: ["Your own verified card", "Growth curve & projections", "Shareable recruiting profile"], cta: "Go Pro", href: "/pricing", feat: true },
-            { name: "Scout", price: "Custom", tag: "For clubs & agents", points: ["Squad-gap & shadow teams", "Smart search & exports", "Full prospect model"], cta: "Talk to us", href: "/contact", feat: false },
+            { name: "Free", price: "£0", tag: "For fans & players", points: ["Every player & ranking", "Search and compare", "Public player cards"], cta: "Create account", href: "/signup", feat: false },
+            { name: "Pro", price: "£350/yr", tag: "For agents & analysts", points: ["Growth curve & projections", "Compare up to 5 · scout notes", "Smart search & PDF reports"], cta: "Go Pro", href: "/pricing", feat: true },
+            { name: "Club", price: "£1,790/yr", tag: "For clubs & agencies", points: ["Squad-gap & shadow teams", "Unlimited exports & API", "Collaborator seats"], cta: "See plans", href: "/pricing", feat: false },
           ].map((t) => (
             <div key={t.name} className={`card-elevated relative flex flex-col p-6 ${t.feat ? "ring-gradient glow-volt" : ""}`}>
               {t.feat && <span className="tier tier-high absolute right-5 top-5">Popular</span>}

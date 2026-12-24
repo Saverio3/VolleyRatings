@@ -7,6 +7,7 @@ import { MarketingHero } from "@/components/marketing/MarketingHero";
 export const metadata: Metadata = {
   title: "About — VolleyRatings",
   description: "Why VolleyRatings exists and how the ratings are built: opponent adjustment, shrinkage and cross-league comparison.",
+  alternates: { canonical: "/about" },
 };
 
 export default function AboutPage({ params }: { params: { locale: string } }) {
@@ -30,7 +31,7 @@ export default function AboutPage({ params }: { params: { locale: string } }) {
           <p><strong>Opponent adjustment.</strong> We model strength of schedule iteratively, so a kill against a strong defence counts for more than one against a weak defence.</p>
           <p><strong>Shrinkage.</strong> Small samples get pulled toward the position mean using empirical-Bayes estimation, so a 20-swing hot streak never outranks a full season of excellence.</p>
           <p><strong>Cross-league exchange rates.</strong> Each competition carries a strength coefficient, so players are genuinely comparable across borders.</p>
-          <p>The result is a single 0–100 rating per position — shipped with a confidence range, because an honest estimate shows its uncertainty. See the full <Link href="/how-it-works">methodology</Link>.</p>
+          <p>The result is a single 1–99 rating per position — shipped with a confidence range, because an honest estimate shows its uncertainty. See the full <Link href="/how-it-works">methodology</Link>.</p>
 
           <h2>Independence</h2>
           <p>VolleyRatings is independent and not affiliated with any league or federation. Ratings are statistical estimates, not official records or verdicts on a player&apos;s worth.</p>
