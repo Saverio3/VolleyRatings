@@ -6,7 +6,7 @@ import type { Position } from "@/lib/data/types";
 import { Filters } from "@/components/browse/Filters";
 import { PageNav } from "@/components/browse/PageNav";
 import { PlayerCard } from "@/components/cards/PlayerCard";
-import { SearchX } from "lucide-react";
+import { SearchX, Users2 } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Player Database — VolleyRatings",
@@ -42,8 +42,9 @@ export default async function PlayersPage({
   return (
     <div className="mx-auto max-w-wide px-4 py-10 sm:px-6">
       <header className="mb-6">
-        <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">{t("title")}</h1>
-        <p className="mt-2 text-muted">{t("subtitle", { total })}</p>
+        <span className="chip text-volt"><Users2 className="h-3.5 w-3.5" /> Player database</span>
+        <h1 className="mt-4 font-display text-3xl font-extrabold tracking-tight sm:text-5xl">{t("title")}</h1>
+        <p className="mt-2 max-w-2xl text-muted">{t("subtitle", { total })}</p>
       </header>
 
       <div className="sticky top-16 z-10 -mx-4 mb-6 border-y border-line bg-bg/85 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-xl sm:border">
