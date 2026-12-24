@@ -8,6 +8,7 @@ import { site } from "@/lib/config/site";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
 import "../globals.css";
+import "flag-icons/css/flag-icons.min.css";
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));

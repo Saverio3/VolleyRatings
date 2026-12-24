@@ -75,6 +75,26 @@ export async function getPlayer(slug: string): Promise<Player | null> {
   return seedStore.player(slug);
 }
 
+export type PlayerVitals = {
+  dob: string | null; heightCm: number | null; weightKg: number | null;
+  reachCm: number | null; spikeReachCm: number | null; blockReachCm: number | null;
+  dominantHand: string | null; birthplace: string | null; nationality: string | null;
+};
+/** Physical profile from the players table (many fields may be null → shown as N/A). */
+export async function getPlayerVitals(slug: string): Promise<PlayerVitals> {
+  const empty: PlayerVitals = { dob: null, heightCm: null, weightKg: null, reachCm: null, spikeReachCm: null, blockReachCm: null, dominantHand: null, birthplace: null, nationality: null };
+  if (!USE_DB) return empty;
+  try {
+    const { data } = (await db().from("players").select("dob,height_cm,weight_kg,reach_cm,spike_reach_cm,block_reach_cm,dominant_hand,birthplace,nationality").eq("slug", slug).maybeSingle()) as { data: any };
+    if (!data) return empty;
+    return {
+      dob: data.dob ?? null, heightCm: data.height_cm ?? null, weightKg: data.weight_kg ?? null,
+      reachCm: data.reach_cm ?? null, spikeReachCm: data.spike_reach_cm ?? null, blockReachCm: data.block_reach_cm ?? null,
+      dominantHand: data.dominant_hand ?? null, birthplace: data.birthplace ?? null, nationality: data.nationality ?? null,
+    };
+  } catch (e) { console.error("getPlayerVitals:", e); return empty; }
+}
+
 export type PlayerSeasonFull = {
   season: string; rating: number | null; ratingLow: number | null; ratingHigh: number | null;
   matches: number; sets: number; kills: number; attackErrors: number; attempts: number;

@@ -1,19 +1,29 @@
-import { flagUrl } from "@/lib/ui/scales";
+import { toISO2 } from "@/lib/ui/flags";
 
-/** Country flag via flagcdn; renders nothing if the code is unknown. */
-export function Flag({ country, className = "" }: { country?: string | null; className?: string }) {
-  const url = flagUrl(country);
-  if (!url) return null;
-  // eslint-disable-next-line @next/next/no-img-element
+/**
+ * Self-hosted country flag (flag-icons), circular by default for a consistent,
+ * professional look across nationalities, leagues and clubs. Falls back to a
+ * neutral disc when the country can't be resolved.
+ */
+export function Flag({ country, size = 18, square = false, className = "" }: { country?: string | null; size?: number; square?: boolean; className?: string }) {
+  const iso = toISO2(country);
+  const radius = square ? Math.round(size * 0.22) : size;
+  const base = { width: size, height: size, borderRadius: radius } as const;
+  if (!iso) {
+    return (
+      <span
+        aria-hidden
+        className={`inline-block shrink-0 bg-surface2 ring-1 ring-line/70 ${className}`}
+        style={base}
+      />
+    );
+  }
   return (
-    <img
-      src={url}
-      alt={country ?? ""}
-      width={20}
-      height={14}
-      loading="lazy"
-      className={`inline-block rounded-[2px] ring-1 ring-line/60 ${className}`}
-      style={{ width: 20, height: 14, objectFit: "cover" }}
+    <span
+      role="img"
+      aria-label={country ?? iso}
+      className={`fi fi-${iso} fis inline-block shrink-0 bg-cover bg-center ring-1 ring-line/70 ${className}`}
+      style={base}
     />
   );
 }
