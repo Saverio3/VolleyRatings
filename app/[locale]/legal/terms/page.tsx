@@ -9,7 +9,7 @@ export default function TermsPage({ params }: { params: { locale: string } }) {
   setRequestLocale(params.locale);
   return (
     <div className="mx-auto max-w-content px-4 py-14 sm:px-6">
-      <PageHeader title="Terms of Service" lead="Last updated 13 December 2026" />
+      <PageHeader title="Terms of Service" lead="Last updated 24 December 2026" />
       <Prose>
         <p>By using VolleyRatings you agree to these terms.</p>
 
@@ -21,6 +21,10 @@ export default function TermsPage({ params }: { params: { locale: string } }) {
 
         <h2>Acceptable use</h2>
         <p>Don't scrape, resell or redistribute the data in bulk, attempt to disrupt the service, or use it unlawfully. API access, where included, is subject to fair-use limits.</p>
+
+        <h2>Intellectual property & club badges</h2>
+        <p>The VolleyRatings name, ratings, original text and graphics are ours. Club, league, university and school names, logos and badges are the trademarks of their respective owners. Where we show a logo it is used solely to identify the relevant club, league or school (nominative use), at small size and alongside a link to it — we claim no ownership, affiliation or endorsement, and some badges are contributed by our users rather than uploaded by us.</p>
+        <p>If you own one of these marks and would prefer it corrected or removed, email <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a> and we will act promptly.</p>
 
         <h2>Independence & liability</h2>
         <p>VolleyRatings is independent and not affiliated with any league or federation. The service is provided "as is"; to the extent permitted by law we exclude liability for losses arising from reliance on the ratings.</p>
