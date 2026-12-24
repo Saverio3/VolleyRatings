@@ -3,6 +3,7 @@ import { setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { TrendingUp, Target, Users2, LineChart, ArrowRight, Lock } from "lucide-react";
 import { MarketingHero, FeatureCard } from "@/components/marketing/MarketingHero";
+import { GrowthCurveViz, OddsBars } from "@/components/marketing/Visuals";
 
 export const metadata: Metadata = {
   title: "College volleyball stats & pro potential — VolleyRatings",
@@ -37,6 +38,18 @@ export default function CollegePage({ params }: { params: { locale: string } }) 
         </div>
         <div className="mt-8 grid gap-5 sm:grid-cols-2">
           {features.map((f) => <FeatureCard key={f.title} {...f} />)}
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-wide px-4 pb-4 sm:px-6">
+        <div className="mb-6 max-w-2xl"><h2 className="font-display text-3xl font-extrabold tracking-tight">Your pro outlook</h2><p className="mt-3 text-muted">The probabilities the model predicts well — and the trajectory behind them.</p></div>
+        <div className="grid items-center gap-6 lg:grid-cols-2">
+          <OddsBars title="Where you're headed" note="Illustrative — your real projection appears on your profile." rows={[
+            { label: "Turn pro (any league)", pct: 42, color: "rgb(var(--volt))" },
+            { label: "Reach a top league", pct: 18, color: "rgb(var(--amber))" },
+            { label: "Play in Europe", pct: 29, color: "rgb(var(--azure))" },
+          ]} />
+          <GrowthCurveViz caption="College to pro — your rating and its projection, illustrative." />
         </div>
       </section>
 

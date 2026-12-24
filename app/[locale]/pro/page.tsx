@@ -3,6 +3,8 @@ import { setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { Trophy, Scale, Globe2, Repeat, ArrowRight } from "lucide-react";
 import { MarketingHero, FeatureCard } from "@/components/marketing/MarketingHero";
+import { RankSnapshot, ScoreCardMini } from "@/components/marketing/Visuals";
+import { getPlayers } from "@/lib/data";
 
 export const metadata: Metadata = {
   title: "Pro volleyball player rankings & ratings — VolleyRatings",
@@ -17,8 +19,10 @@ const features = [
   { icon: Repeat, title: "Transfer context", body: "How you compare to players at the clubs and in the leagues you could move to next." },
 ];
 
-export default function ProPage({ params }: { params: { locale: string } }) {
+export default async function ProPage({ params }: { params: { locale: string } }) {
   setRequestLocale(params.locale);
+  const top = await getPlayers({ gender: "women", sort: "rating", pageSize: 8 });
+  const snap = top.rows.map((p) => ({ slug: p.slug, name: p.name, pos: p.position, league: p.league?.name ?? "—", rating: p.rating }));
   return (
     <div>
       <MarketingHero
@@ -37,6 +41,14 @@ export default function ProPage({ params }: { params: { locale: string } }) {
         </div>
         <div className="mt-8 grid gap-5 sm:grid-cols-2">
           {features.map((f) => <FeatureCard key={f.title} {...f} />)}
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-wide px-4 pb-4 sm:px-6">
+        <div className="mb-6 max-w-2xl"><h2 className="font-display text-3xl font-extrabold tracking-tight">Where you&apos;d stand</h2><p className="mt-3 text-muted">Real players, live from the rankings — this is the company you&apos;re measured against.</p></div>
+        <div className="grid items-start gap-6 lg:grid-cols-[1fr_280px]">
+          {snap.length > 0 ? <RankSnapshot title="Top rated — women" rows={snap} /> : <div className="card-elevated rounded-3xl p-8 text-sm text-muted">Rankings load here.</div>}
+          <div className="hidden lg:block"><ScoreCardMini name={snap[0] ? snap[0].name : "Top player"} rating={snap[0]?.rating ? Math.round(snap[0].rating) : 99} pos={snap[0]?.pos ?? "OPP"} club={snap[0]?.league ?? "—"} badge="#1" /></div>
         </div>
       </section>
 

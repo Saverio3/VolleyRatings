@@ -3,6 +3,7 @@ import { setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { Gauge, Target, IdCard, LineChart, ArrowRight, Lock } from "lucide-react";
 import { MarketingHero, FeatureCard } from "@/components/marketing/MarketingHero";
+import { ScoreCardMini, GrowthCurveViz, OddsBars } from "@/components/marketing/Visuals";
 
 export const metadata: Metadata = {
   title: "Volleyball recruiting ratings for high-school players — VolleyRatings",
@@ -37,6 +38,19 @@ export default function StudentsPage({ params }: { params: { locale: string } })
         </div>
         <div className="mt-8 grid gap-5 sm:grid-cols-2">
           {features.map((f) => <FeatureCard key={f.title} {...f} />)}
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-wide px-4 pb-4 sm:px-6">
+        <div className="mb-6 max-w-2xl"><h2 className="font-display text-3xl font-extrabold tracking-tight">What you&apos;ll see</h2><p className="mt-3 text-muted">Your card, your odds and your trajectory — the way college coaches read a recruit.</p></div>
+        <div className="grid items-center gap-6 lg:grid-cols-[260px_1fr_1fr]">
+          <ScoreCardMini name="Your name" rating={86} pos="OH · Outside" club="Your high school" badge="GOLD" />
+          <OddsBars title="Your recruiting odds" note="Illustrative — your real odds appear on your profile." rows={[
+            { label: "NAIA / JUCO", pct: 88, color: "rgb(var(--azure))" },
+            { label: "NCAA D2", pct: 64, color: "rgb(var(--volt))" },
+            { label: "NCAA D1", pct: 37, color: "rgb(var(--amber))" },
+          ]} />
+          <GrowthCurveViz caption="Your rating, season on season — illustrative." />
         </div>
       </section>
 

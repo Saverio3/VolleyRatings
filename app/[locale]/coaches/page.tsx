@@ -3,6 +3,8 @@ import { setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { Scale, Target, Search, Layers, FileDown, ArrowRight, Lock } from "lucide-react";
 import { MarketingHero, FeatureCard } from "@/components/marketing/MarketingHero";
+import { RankSnapshot, OddsBars } from "@/components/marketing/Visuals";
+import { getPlayers } from "@/lib/data";
 
 export const metadata: Metadata = {
   title: "Volleyball scouting & recruiting software for coaches & clubs — VolleyRatings",
@@ -17,8 +19,10 @@ const features = [
   { icon: Search, title: "Smart search", body: "Filter the whole database by position, level, league, age and rating to surface undervalued signings fast." },
 ];
 
-export default function CoachesPage({ params }: { params: { locale: string } }) {
+export default async function CoachesPage({ params }: { params: { locale: string } }) {
   setRequestLocale(params.locale);
+  const top = await getPlayers({ gender: "women", position: "OH", sort: "rating", pageSize: 8 });
+  const snap = top.rows.map((p) => ({ slug: p.slug, name: p.name, pos: p.position, league: p.league?.name ?? "—", rating: p.rating }));
   return (
     <div>
       <MarketingHero
@@ -37,6 +41,19 @@ export default function CoachesPage({ params }: { params: { locale: string } }) 
         </div>
         <div className="mt-8 grid gap-5 sm:grid-cols-2">
           {features.map((f) => <FeatureCard key={f.title} {...f} />)}
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-wide px-4 pb-4 sm:px-6">
+        <div className="mb-6 max-w-2xl"><h2 className="font-display text-3xl font-extrabold tracking-tight">Scout in seconds</h2><p className="mt-3 text-muted">Shortlist the best at any position, anywhere — then see where a roster needs depth.</p></div>
+        <div className="grid items-start gap-6 lg:grid-cols-2">
+          {snap.length > 0 ? <RankSnapshot title="Top outside hitters — available to scout" rows={snap} href="/rankings" /> : <div className="card-elevated rounded-3xl p-8 text-sm text-muted">Shortlist loads here.</div>}
+          <OddsBars title="Squad depth by position" note="Illustrative — squad-gap analysis on the Scout plan." rows={[
+            { label: "Outside hitter", pct: 82, color: "rgb(var(--volt))" },
+            { label: "Middle blocker", pct: 54, color: "rgb(var(--azure))" },
+            { label: "Setter", pct: 38, color: "rgb(var(--amber))" },
+            { label: "Libero", pct: 67, color: "rgb(var(--volt))" },
+          ]} />
         </div>
       </section>
 
