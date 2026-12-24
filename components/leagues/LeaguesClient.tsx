@@ -9,6 +9,8 @@ export type LeagueView = {
   slug: string; name: string; country: string; gender: string; tier: number; clubs: number; topName: string | null;
 };
 
+function tc(s: string) { return s.replace(/\b([A-ZÀ-Þ][A-ZÀ-Þ'’-]{1,})\b/g, (w) => w[0] + w.slice(1).toLowerCase()); }
+
 export function LeaguesClient({ leagues }: { leagues: LeagueView[] }) {
   const t = useTranslations("leagues");
   const [gender, setGender] = useState<string>("all");
@@ -46,7 +48,7 @@ export function LeaguesClient({ leagues }: { leagues: LeagueView[] }) {
           <Link key={l.slug} href={`/leagues/${l.slug}`} className="card-elevated hover-lift group rounded-2xl p-5">
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3">
-                <Flag country={l.country} className="!h-7 !w-10" />
+                <Flag country={l.country} size={30} />
                 <div>
                   <div className="font-display font-bold group-hover:text-volt">{l.name}</div>
                   <div className="text-sm capitalize text-muted">{l.gender} · {t("tier", { n: l.tier })}</div>
@@ -54,7 +56,7 @@ export function LeaguesClient({ leagues }: { leagues: LeagueView[] }) {
               </div>
               <ArrowUpRight className="h-4 w-4 text-muted group-hover:text-volt" />
             </div>
-            <div className="mt-4 border-t border-line pt-3 text-sm text-muted">{t("clubs", { n: l.clubs })}{l.topName && <> · {t("topRated")}: <span className="font-medium text-fg">{l.topName}</span></>}</div>
+            <div className="mt-4 border-t border-line pt-3 text-sm text-muted">{t("clubs", { n: l.clubs })}{l.topName && <> · {t("topRated")}: <span className="font-medium text-fg">{tc(l.topName)}</span></>}</div>
           </Link>
         ))}
       </div>

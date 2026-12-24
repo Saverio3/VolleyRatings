@@ -4,6 +4,7 @@ import { setRequestLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { getClub, getLeague, getRoster } from "@/lib/data";
 import { Flag } from "@/components/ui/Flag";
+import { ClubCrest } from "@/components/ui/ClubCrest";
 import { RankRow } from "@/components/cards/RankRow";
 
 export const dynamicParams = true;
@@ -35,10 +36,13 @@ export default async function ClubPage({ params }: { params: { locale: string; s
 
       <header className="card-elevated flex flex-wrap items-center justify-between gap-4 rounded-3xl p-6">
         <div className="flex items-center gap-4">
-          <div className="grid h-16 w-16 place-items-center rounded-2xl bg-surface2"><Flag country={c.country} className="!h-8 !w-11" /></div>
+          <ClubCrest name={c.name} logoUrl={c.logoUrl} size={64} className="!rounded-2xl" />
           <div>
             <h1 className="font-display text-3xl font-extrabold tracking-tight">{c.name}</h1>
-            {league && <Link href={`/leagues/${league.slug}`} className="mt-1 inline-block text-muted hover:text-volt">{league.name}</Link>}
+            <div className="mt-1 flex items-center gap-2 text-muted">
+              <Flag country={c.country} size={16} />
+              {league && <Link href={`/leagues/${league.slug}`} className="hover:text-volt">{league.name}</Link>}
+            </div>
           </div>
         </div>
         <div className="flex gap-3">

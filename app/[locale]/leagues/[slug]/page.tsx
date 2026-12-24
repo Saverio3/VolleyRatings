@@ -6,6 +6,7 @@ import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { getLeague, getLeagues, getClubsByLeague, getRankings } from "@/lib/data";
 import { Flag } from "@/components/ui/Flag";
+import { ClubCrest } from "@/components/ui/ClubCrest";
 import { RankRow } from "@/components/cards/RankRow";
 
 export const dynamicParams = true;
@@ -37,7 +38,7 @@ export default async function LeaguePage({ params }: { params: { locale: string;
 
       <header className="card-elevated flex flex-wrap items-center justify-between gap-4 rounded-3xl p-6">
         <div className="flex items-center gap-4">
-          <Flag country={l.country} className="!h-10 !w-14" />
+          <Flag country={l.country} size={44} />
           <div>
             <h1 className="font-display text-3xl font-extrabold tracking-tight">{l.name}</h1>
             <p className="mt-1 capitalize text-muted">{l.gender} · {t("tier", { n: l.tier })} · {t("clubs", { n: clubs.length })}</p>
@@ -61,8 +62,8 @@ export default async function LeaguePage({ params }: { params: { locale: string;
           <h2 className="mb-3 font-display text-xl font-bold">{t("clubsTitle")}</h2>
           <div className="grid gap-2">
             {clubs.slice(0, 60).map((c) => (
-              <Link key={c.slug} href={`/clubs/${c.slug}`} className="card-elevated hover-lift flex items-center gap-2 rounded-xl px-4 py-3 text-sm">
-                <Flag country={c.country} /> <span className="truncate font-medium">{c.name}</span>
+              <Link key={c.slug} href={`/clubs/${c.slug}`} className="card-elevated hover-lift flex items-center gap-2.5 rounded-xl px-4 py-3 text-sm">
+                <ClubCrest name={c.name} logoUrl={c.logoUrl} size={22} /> <span className="truncate font-medium">{c.name}</span>
               </Link>
             ))}
           </div>
