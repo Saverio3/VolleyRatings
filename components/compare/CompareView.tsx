@@ -9,6 +9,7 @@ import { X, Plus, Search, Lock } from "lucide-react";
 import { RatingBadge } from "@/components/ui/RatingBadge";
 import { PositionChip } from "@/components/ui/PositionChip";
 import { Flag } from "@/components/ui/Flag";
+import { ClubCrest } from "@/components/ui/ClubCrest";
 import type { Position } from "@/lib/data/types";
 
 const SERIES = ["var(--volt)", "var(--azure)", "var(--amber)", "139 123 255", "var(--danger)"];
@@ -16,7 +17,7 @@ const FREE_MAX = 2;
 
 export type CompareItem = {
   slug: string; name: string; position: Position; nationality: string | null;
-  club: string; country: string; league: string; rating: number | null; percentile: number | null;
+  club: string; country: string; league: string; logoUrl: string | null; rating: number | null; percentile: number | null;
   stats: { killPct: number; kills: number; blocks: number; digs: number; aces: number; receptions: number };
   radar: { metric: string; value: number }[];
 };
@@ -79,9 +80,12 @@ export function CompareView({ items, canUsePaid }: { items: CompareItem[]; canUs
               <span className="h-3 w-3 rounded-full" style={{ background: `rgb(${SERIES[idx % SERIES.length]})` }} />
               <RatingBadge rating={it.rating} size={44} />
               <div className="min-w-0">
-                <div className="truncate font-display font-semibold">{it.name}</div>
-                <div className="flex items-center gap-1.5 truncate text-xs text-muted">
-                  <PositionChip position={it.position} /> <Flag country={it.country} /> {it.club}
+                <div className="flex items-center gap-1.5">
+                  {it.nationality && <Flag country={it.nationality} size={15} />}
+                  <span className="truncate font-display font-semibold">{it.name}</span>
+                </div>
+                <div className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-muted">
+                  <PositionChip position={it.position} /> <ClubCrest name={it.club} logoUrl={it.logoUrl} size={15} /> <span className="truncate">{it.club}</span>
                 </div>
               </div>
             </div>
