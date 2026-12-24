@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { setRequestLocale } from "next-intl/server";
 import { Search, ArrowUpRight, ArrowRight, Gauge, Scale, Target, TrendingUp, Trophy, Users2, Building2, UserRound } from "lucide-react";
 import { Link } from "@/i18n/navigation";
@@ -27,8 +28,8 @@ export default async function Home({ params }: { params: { locale: string } }) {
             <span className="chip reveal text-volt" style={{ ["--i" as any]: 0 }}>
               <span className="h-1.5 w-1.5 rounded-full bg-volt" /> Women&apos;s &amp; men&apos;s volleyball · live data
             </span>
-            <h1 className="reveal mt-5 font-display text-[2.7rem] font-extrabold leading-[0.98] tracking-tight sm:text-6xl" style={{ ["--i" as any]: 1 }}>
-              The whole volleyball<br />world, <span className="text-brand-gradient">rated.</span>
+            <h1 className="reveal mt-5 font-display text-[3rem] font-extrabold leading-[0.93] tracking-tight sm:text-7xl" style={{ ["--i" as any]: 1 }}>
+              Every volleyball<br />player, <span className="text-brand-gradient">rated.</span>
             </h1>
             <p className="reveal mt-5 max-w-xl text-lg leading-relaxed text-muted" style={{ ["--i" as any]: 2 }}>
               League-adjusted player ratings, pro-potential projections and squad analysis across {counts.leagues || 60} leagues — the scouting layer the sport never had.
@@ -53,8 +54,27 @@ export default async function Home({ params }: { params: { locale: string } }) {
             </div>
           </div>
 
-          {/* Right — live top-rated spotlight */}
-          <div className="reveal" style={{ ["--i" as any]: 3 }}>
+          {/* Right — action showpiece + live top-rated spotlight */}
+          <div className="reveal space-y-4" style={{ ["--i" as any]: 3 }}>
+            {/* FUT-style action stage with a holographic card of the real #1 player */}
+            <div className="relative h-[280px] overflow-hidden rounded-[1.5rem] border border-line sm:h-[360px]">
+              <Image src="/hero-spike.webp" alt="Volleyball player rising for a spike" fill priority sizes="(max-width: 1024px) 100vw, 44vw" className="object-cover object-[50%_18%]" />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-bg via-bg/10 to-transparent" />
+              {leaders[0] && (
+                <div className="absolute bottom-4 right-4 w-40 animate-float">
+                  <div className="ring-gradient glow-volt relative overflow-hidden rounded-2xl border border-amber/60 bg-gradient-to-b from-surface2 to-bg p-3">
+                    <div className="pointer-events-none absolute inset-0 animate-shimmer mix-blend-overlay" style={{ background: "linear-gradient(115deg, transparent 38%, rgb(var(--volt) / 0.35) 48%, rgb(var(--azure) / 0.35) 56%, transparent 66%)", backgroundSize: "250% 100%" }} />
+                    <div className="relative flex items-start justify-between">
+                      <span className="num font-display text-3xl font-extrabold leading-none text-amber">{leaders[0].rating != null ? Math.round(leaders[0].rating) : "—"}</span>
+                      <span className="tier tier-high">TOP</span>
+                    </div>
+                    <span className="relative mt-1 block font-display text-xs font-bold text-fg">{POS[leaders[0].position] ?? leaders[0].position}</span>
+                    <span className="relative mt-3 block truncate font-display text-sm font-extrabold uppercase tracking-tight text-fg">{leaders[0].name}</span>
+                    <span className="relative block truncate text-[0.65rem] text-muted">{leaders[0].league?.name ?? "—"}</span>
+                  </div>
+                </div>
+              )}
+            </div>
             <div className="ring-gradient card-elevated glow-volt relative overflow-hidden rounded-[1.5rem] p-5 sm:p-6">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
