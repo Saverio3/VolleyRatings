@@ -7,12 +7,15 @@ import { ClubCrest } from "@/components/ui/ClubCrest";
 
 function tc(s: string) { return s.replace(/\b([A-ZÀ-Þ][A-ZÀ-Þ'’-]{1,})\b/g, (w) => w[0] + w.slice(1).toLowerCase()); }
 
-export function PlayerCard({ player }: { player: Player }) {
+export function PlayerCard({ player, rank }: { player: Player; rank?: number }) {
   const p = player;
   return (
     <Link href={`/players/${p.slug}`} className="card-elevated hover-lift group relative flex flex-col gap-4 p-4">
       <div className="flex items-start justify-between">
-        <PositionChip position={p.position} />
+        <div className="flex items-center gap-2">
+          {rank != null && <span className="font-display text-sm font-bold text-muted">#{rank}</span>}
+          <PositionChip position={p.position} />
+        </div>
         <RatingBadge rating={p.rating} size={48} />
       </div>
 

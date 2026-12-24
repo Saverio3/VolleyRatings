@@ -20,8 +20,7 @@ export const site = {
   },
   /** Primary top-nav (marketing). Labels are i18n keys resolved in the header. */
   nav: [
-    { key: "players", href: "/players" },
-    { key: "rankings", href: "/rankings" },
+    { key: "rankings", href: "/players" },
     { key: "leagues", href: "/leagues" },
     { key: "students", href: "/students" },
     { key: "coaches", href: "/coaches" },
@@ -29,9 +28,8 @@ export const site = {
   ],
   footer: {
     product: [
-      { key: "players", href: "/players" },
+      { key: "rankings", href: "/players" },
       { key: "prospects", href: "/prospects" },
-      { key: "rankings", href: "/rankings" },
       { key: "leagues", href: "/leagues" },
       { key: "compare", href: "/compare" },
       { key: "pricing", href: "/pricing" },

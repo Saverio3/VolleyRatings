@@ -9,8 +9,9 @@ import { PlayerCard } from "@/components/cards/PlayerCard";
 import { SearchX, Users2 } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Player Database — VolleyRatings",
-  description: "Browse opponent-adjusted ratings for volleyball players across leagues. Filter by position, league and rating.",
+  title: "Volleyball Player Rankings & Database",
+  description: "Every volleyball player ranked 1–99 on one league-adjusted scale — women and men, high school to pro. Search and filter 25,000+ rated players by position, league and rating.",
+  alternates: { canonical: "/players" },
 };
 
 type SP = Record<string, string | string[] | undefined>;
@@ -42,7 +43,7 @@ export default async function PlayersPage({
   return (
     <div className="mx-auto max-w-wide px-4 py-10 sm:px-6">
       <header className="mb-6">
-        <span className="chip text-volt"><Users2 className="h-3.5 w-3.5" /> Player database</span>
+        <span className="chip text-volt"><Users2 className="h-3.5 w-3.5" /> Rankings &amp; database</span>
         <h1 className="mt-4 font-display text-3xl font-extrabold tracking-tight sm:text-5xl">{t("title")}</h1>
         <p className="mt-2 max-w-2xl text-muted">{t("subtitle", { total })}</p>
       </header>
@@ -60,7 +61,7 @@ export default async function PlayersPage({
       ) : (
         <>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {rows.map((p) => <PlayerCard key={p.slug} player={p} />)}
+            {rows.map((p, i) => <PlayerCard key={p.slug} player={p} rank={(page - 1) * pageSize + i + 1} />)}
           </div>
           <div className="mt-10">
             <PageNav page={page} pageSize={pageSize} total={total} />

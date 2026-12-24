@@ -91,8 +91,8 @@
     "DS": "Defensive specialist"
   },
   "browse": {
-    "title": "Player database",
-    "subtitle": "{total, number} rated players, league-adjusted and comparable.",
+    "title": "Player rankings",
+    "subtitle": "{total, number} players rated 1 to 99 and ranked — league-adjusted and comparable, women and men. Search and filter the whole database.",
     "searchPlaceholder": "Search player or club…",
     "allPositions": "All positions",
     "allLeagues": "All leagues",
