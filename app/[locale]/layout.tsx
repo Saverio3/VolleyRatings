@@ -49,6 +49,13 @@ export default async function LocaleLayout({
           rel="stylesheet"
         />
         <script dangerouslySetInnerHTML={{ __html: themeInit }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
+          "@context": "https://schema.org",
+          "@graph": [
+            { "@type": "Organization", name: site.name, url: site.url, logo: `${site.url}/og-image.png`, description: site.description },
+            { "@type": "WebSite", name: site.name, url: site.url, inLanguage: locale, potentialAction: { "@type": "SearchAction", target: `${site.url}/players?q={search_term_string}`, "query-input": "required name=search_term_string" } },
+          ],
+        }) }} />
       </head>
       <body className="min-h-screen bg-bg text-fg antialiased">
         <NextIntlClientProvider messages={messages}>

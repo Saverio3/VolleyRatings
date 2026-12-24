@@ -1,5 +1,13 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import { setRequestLocale } from "next-intl/server";
+
+export const metadata: Metadata = {
+  title: "Volleyball Player Ratings, Rankings & Scouting",
+  description: "Every volleyball player rated 1–99 on one scale — high school to pro, women and men. Live rankings, recruiting odds, growth curves and scouting tools across 70 leagues.",
+  keywords: ["volleyball ratings", "volleyball rankings", "volleyball stats", "volleyball scouting", "volleyball recruiting", "college volleyball stats", "volleyball player rankings", "women's volleyball rankings"],
+  alternates: { canonical: "/" },
+};
 import { Search, ArrowRight, ArrowUpRight, Trophy, TrendingUp, Gauge, Scale, GraduationCap, Medal, Building2, LineChart, ShieldCheck, Check } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { getCounts, getPlayers } from "@/lib/data";

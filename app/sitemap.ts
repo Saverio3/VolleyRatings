@@ -5,7 +5,12 @@ import { getLeagues, getClubsByLeague, topPlayerSlugs } from "@/lib/data";
 const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://volleyratings.com";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const statics = ["", "/players", "/rankings", "/leagues", "/compare", "/pricing", "/about"];
+  const statics = [
+    "", "/players", "/rankings", "/leagues", "/compare", "/prospects", "/how-it-works",
+    "/students", "/college", "/pro", "/coaches",
+    "/pricing", "/about", "/contact",
+    "/legal/privacy", "/legal/terms", "/legal/gdpr", "/legal/cookies",
+  ];
   const leagues = await getLeagues();
   const clubs = (await Promise.all(leagues.map((l) => getClubsByLeague(l.slug)))).flat();
   const players = topPlayerSlugs(500);
