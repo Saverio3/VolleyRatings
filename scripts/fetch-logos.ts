@@ -19,6 +19,8 @@ const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 if (!SUPABASE_URL || !SERVICE_KEY) { console.error("Missing SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY"); process.exit(1); }
 const db = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
 const UA = "VolleyRatings-logo-loader/1.0 (contact: hello@volleyratings.com)";
+// ESPN rejects non-browser agents; Wikidata requires a descriptive one.
+const BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
 
 const US_ABBR: Record<string, string> = {
   "st": "state", "alas": "alaska", "ariz": "arizona", "ark": "arkansas", "calif": "california",
@@ -44,7 +46,7 @@ function put(map: Map<string, string>, drop: Set<string>, key: string, logo: str
 
 async function espnCollegeLogos(): Promise<Map<string, string>> {
   const map = new Map<string, string>(); const drop = new Set<string>();
-  const res = await fetch("https://site.api.espn.com/apis/site/v2/sports/volleyball/womens-college-volleyball/teams?limit=1000", { headers: { "User-Agent": UA } });
+  const res = await fetch("https://site.api.espn.com/apis/site/v2/sports/volleyball/womens-college-volleyball/teams?limit=1000", { headers: { "User-Agent": BROWSER_UA } });
   if (!res.ok) throw new Error(`ESPN ${res.status}`);
   const json: any = await res.json();
   const teams = json?.sports?.[0]?.leagues?.[0]?.teams ?? [];
@@ -80,20 +82,31 @@ async function wikidataLogos(): Promise<Map<string, string>> {
   return map;
 }
 
-async function matchAndWrite(label: string, logoMap: Map<string, string>, filter: (q: any) => any) {
+async function matchAndWrite(label: string, logoMap: Map<string, string>, filter: (q: any) => any, fuzzy = false) {
   let q = db.from("clubs").select("id,name,logo_url,leagues!inner(name)");
   q = filter(q);
   const { data: clubs, error } = await q;
   if (error) throw error;
-  let matched = 0; const unmatched: string[] = [];
+  const entries = [...logoMap.entries()];
+  /** Unique whole-phrase containment either way — e.g. club "conegliano" ⊂ "imoco volley conegliano". */
+  const fuzzyHit = (key: string): string | null => {
+    if (key.length < 6) return null;
+    const re = new RegExp(`(^| )${key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}( |$)`);
+    const logos = new Set<string>();
+    for (const [k, logo] of entries) { if (k === key || re.test(k) || new RegExp(`(^| )${k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}( |$)`).test(key)) logos.add(logo); }
+    return logos.size === 1 ? [...logos][0] : null;
+  };
+  let matched = 0, fuzzyCount = 0; const unmatched: string[] = [];
   for (const c of clubs ?? []) {
     if ((c as any).logo_url) continue;
-    const hit = logoMap.get(norm(c.name));
+    const key = norm(c.name);
+    let hit = logoMap.get(key) ?? null;
+    if (!hit && fuzzy) { hit = fuzzyHit(key); if (hit) fuzzyCount++; }
     if (!hit) { unmatched.push(c.name); continue; }
     matched++;
     if (!DRY) { const { error: ue } = await db.from("clubs").update({ logo_url: hit }).eq("id", c.id); if (ue) console.error(`update ${c.name}:`, ue.message); }
   }
-  console.log(`[${label}] matched ${matched}/${(clubs ?? []).length} (unmatched ${unmatched.length})`);
+  console.log(`[${label}] matched ${matched}/${(clubs ?? []).length} (${fuzzyCount} fuzzy, unmatched ${unmatched.length})`);
   if (unmatched.length) console.log(`  e.g.`, unmatched.slice(0, 25).join(", "));
 }
 
@@ -108,7 +121,7 @@ async function run() {
   try {
     const wiki = await wikidataLogos();
     console.log(`Wikidata: ${wiki.size} keys`);
-    await matchAndWrite("Wikidata", wiki, (q) => q.not("leagues.name", "ilike", "%NCAA%"));
+    await matchAndWrite("Wikidata", wiki, (q) => q.not("leagues.name", "ilike", "%NCAA%"), true);
   } catch (e) { console.error("Wikidata phase failed:", e); }
 
   const { count } = await db.from("clubs").select("id", { count: "exact", head: true }).not("logo_url", "is", null);
