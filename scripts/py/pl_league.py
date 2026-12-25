@@ -175,11 +175,33 @@ def bio():
     print(f"done: {good} profiles with data upserted")
 
 
+def probe():
+    html = get("https://www.tauronliga.pl/players/nocookies/1.html") or ""
+    print("LISTING len", len(html))
+    m = re.search(r"/players/id/\d+/", html)
+    if m:
+        i = m.start()
+        print("=== listing window around first id link ===")
+        print(repr(html[max(0, i - 400):i + 400]))
+    prof = get("https://www.tauronliga.pl/players/id/2151/nocookies/1.html") or ""
+    print("PROFILE len", len(prof))
+    j = prof.lower().find("adamczyk")
+    print("name 'adamczyk' in static profile:", j)
+    if j >= 0:
+        print(repr(prof[max(0, j - 300):j + 100]))
+    k = prof.find("Data urodzenia")
+    if k >= 0:
+        print("=== profile window around dob ===")
+        print(repr(prof[max(0, k - 200):k + 200]))
+
+
 if __name__ == "__main__":
     mode = (sys.argv[1] if len(sys.argv) > 1 else "--discover").lstrip("-")
     if mode == "discover":
         discover()
     elif mode == "bio":
         bio()
+    elif mode == "probe":
+        probe()
     else:
-        print("usage: pl_league.py --discover|--bio"); sys.exit(1)
+        print("usage: pl_league.py --discover|--bio|--probe"); sys.exit(1)
