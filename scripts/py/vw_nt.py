@@ -77,6 +77,9 @@ TN_MAP = {
     "wch-2025-m": {"men": 1520}, "wch-2025-w": {"women": 1521},
     "wch-2022-m": {"men": 1205}, "wch-2022-w": {"women": 1206},
     "wch-2018-m": {"men": 1028}, "wch-2018-w": {"women": 1029},
+    "vnl-2019": {"men": 1122, "women": 1123},
+    "vnl-2018": {"men": 1082, "women": 1083},
+    "wch-2014-m": {"men": 769}, "wch-2014-w": {"women": 770},
     "it-superlega": {"men": 1798}, "it-a1-women": {"women": 1634},
 }
 
