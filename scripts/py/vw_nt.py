@@ -108,30 +108,29 @@ def _next_data(html):
         return None
 
 
-def resolve_tn(slug, year, gender):
-    """Find the tournamentNo for one competition+gender from its server-rendered __NEXT_DATA__."""
+TN_RE = re.compile(r'tournamentNo\\?"?\s*:\s*(\d+)')
+
+
+def id_counts(slug, year, gender):
+    """Count tournamentNo occurrences on a competition+gender player-statistics page."""
     cb = comp_base(slug, year)
-    candidates = [f"{cb}/player-statistics/{gender}", f"{cb}/statistics/{gender}", f"{cb}/statistics"]
-    seen = {}
-    for url in candidates:
+    counts = {}
+    for url in (f"{cb}/player-statistics/{gender}", f"{cb}/statistics/{gender}"):
         html = get(url)
         if not html:
             continue
-        nos = re.findall(r'"tournamentNo"\s*:\s*(\d+)', html)
-        nos += re.findall(r'competitions/indoor/(\d+)/', html)
-        nd = _next_data(html)
-        if nd:
-            found = []
-            _walk_find(nd, "tournamentNo", found)
-            _walk_find(nd, "tournamentno", found)
-            nos += [str(x) for x in found]
-        for n in nos:
-            seen[n] = seen.get(n, 0) + 1
-        if nos:
-            return int(max(set(nos), key=nos.count)), seen
-    if seen:
-        return int(max(seen, key=seen.get)), seen
-    return None, seen
+        for n in TN_RE.findall(html):
+            counts[int(n)] = counts.get(int(n), 0) + 1
+        if counts:
+            break
+    return counts
+
+
+def pick_diff(self_c, other_c):
+    """The id most characteristic of this gender (highest self-minus-other, then highest self)."""
+    if not self_c:
+        return None
+    return max(self_c, key=lambda k: (self_c[k] - other_c.get(k, 0), self_c[k]))
 
 
 def probe():
@@ -350,11 +349,19 @@ def load():
 def discover():
     out = {}
     for key_, slug, year, strength in COMPS:
-        out[key_] = {}
-        for gender in genders_for(slug):
-            tn, seen = resolve_tn(slug, year, gender)
-            out[key_][gender] = tn
-            print(f"{key_:12} {gender:6} -> tn={tn}   (candidates: {dict(sorted(seen.items(), key=lambda x:-x[1]))})")
+        gs = genders_for(slug)
+        counts = {g: id_counts(slug, year, g) for g in gs}
+        res = {}
+        if len(gs) == 2:
+            res["men"] = pick_diff(counts["men"], counts["women"])
+            res["women"] = pick_diff(counts["women"], counts["men"])
+        else:
+            g = gs[0]
+            res[g] = (max(counts[g], key=counts[g].get) if counts[g] else None)
+        out[key_] = res
+        for g in gs:
+            top = dict(sorted(counts[g].items(), key=lambda x: -x[1])[:6])
+            print(f"{key_:12} {g:6} -> tn={res[g]}   counts={top}")
     print("\nTN_MAP = " + json.dumps(out, indent=2))
 
 
