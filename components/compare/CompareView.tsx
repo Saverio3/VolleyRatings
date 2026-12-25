@@ -22,6 +22,8 @@ export type CompareSeason = {
 export type CompareItem = {
   slug: string; name: string; position: Position; nationality: string | null;
   club: string; country: string; league: string; logoUrl: string | null; rating: number | null; percentile: number | null;
+  age?: number | null; heightCm?: number | null; weightKg?: number | null;
+  spikeReachCm?: number | null; blockReachCm?: number | null; dominantHand?: string | null; birthplace?: string | null;
   radar: { metric: string; value: number }[]; seasons: CompareSeason[];
 };
 
@@ -87,6 +89,20 @@ export function CompareView({ items, canUsePaid }: { items: CompareItem[]; canUs
     if (row.kind === "pct") return `${v.toFixed(1)}%`;
     return perSet ? v.toFixed(2) : String(Math.round(v));
   };
+
+  const infoRows: { label: string; get: (it: CompareItem) => string | null; num?: (it: CompareItem) => number | null; best?: "max" | "min" }[] = [
+    { label: "Position", get: (it) => it.position },
+    { label: "Age", get: (it) => (it.age != null ? `${it.age}` : null), num: (it) => it.age ?? null, best: "min" },
+    { label: "Height", get: (it) => (it.heightCm ? `${it.heightCm} cm` : null), num: (it) => it.heightCm ?? null, best: "max" },
+    { label: "Weight", get: (it) => (it.weightKg ? `${it.weightKg} kg` : null) },
+    { label: "Spike reach", get: (it) => (it.spikeReachCm ? `${it.spikeReachCm} cm` : null), num: (it) => it.spikeReachCm ?? null, best: "max" },
+    { label: "Block reach", get: (it) => (it.blockReachCm ? `${it.blockReachCm} cm` : null), num: (it) => it.blockReachCm ?? null, best: "max" },
+    { label: "Hand", get: (it) => (it.dominantHand ? it.dominantHand[0].toUpperCase() + it.dominantHand.slice(1).toLowerCase() : null) },
+    { label: "Nationality", get: (it) => it.nationality },
+    { label: "Club", get: (it) => it.club },
+    { label: "League", get: (it) => it.league },
+  ];
+  const hasInfo = infoRows.some((r) => items.some((it) => r.get(it) != null));
 
   const canAdd = items.length < maxSlots;
   const lockedSlot = !canUsePaid && items.length >= FREE_MAX;
@@ -175,6 +191,42 @@ export function CompareView({ items, canUsePaid }: { items: CompareItem[]; canUs
               </div>
             )}
           </div>
+
+          {/* player info side by side */}
+          {hasInfo && (
+            <div className="card-elevated rounded-3xl p-2 sm:p-4">
+              <h2 className="px-2 pb-3 pt-1 font-display text-lg font-bold">Player info</h2>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[480px] text-sm">
+                  <thead>
+                    <tr className="text-left text-muted">
+                      <th className="px-4 py-3 font-medium">Attribute</th>
+                      {items.map((it, idx) => (
+                        <th key={it.slug} className="px-4 py-3 text-right font-semibold" style={{ color: `rgb(${SERIES[idx % SERIES.length]})` }}>{it.name.split(" ").slice(-1)}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {infoRows.map((row) => {
+                      const nums = row.num ? items.map(row.num) : [];
+                      const valid = nums.filter((v): v is number => v != null);
+                      const best = row.best && valid.length ? (row.best === "max" ? Math.max(...valid) : Math.min(...valid)) : null;
+                      return (
+                        <tr key={row.label} className="border-t border-line">
+                          <td className="px-4 py-3 text-muted">{row.label}</td>
+                          {items.map((it) => {
+                            const txt = row.get(it);
+                            const isBest = best != null && row.num != null && row.num(it) === best && valid.length > 1;
+                            return <td key={it.slug} className={`px-4 py-3 text-right ${isBest ? "font-bold text-volt" : txt ? "" : "text-muted/50"}`}>{txt ?? "—"}</td>;
+                          })}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
 
           {/* stat table with total / per-set toggle */}
           <div className="card-elevated rounded-3xl p-2 sm:p-4">

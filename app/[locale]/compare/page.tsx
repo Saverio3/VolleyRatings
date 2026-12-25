@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { setRequestLocale, getTranslations } from "next-intl/server";
-import { getPlayer, getRadar, getPlayerSeasons } from "@/lib/data";
+import { getPlayer, getRadar, getPlayerSeasons, getPlayerVitals } from "@/lib/data";
 import { getAccountPlan } from "@/lib/auth";
 import { CompareView, type CompareItem } from "@/components/compare/CompareView";
 import { Scale } from "lucide-react";
@@ -23,8 +23,14 @@ export default async function ComparePage({
 
   const slugs = (one(searchParams.players) ?? "").split(",").map((s) => s.trim()).filter(Boolean).slice(0, 5);
   const loaded = await Promise.all(slugs.map(async (slug) => {
-    const [p, radar, seasons] = await Promise.all([getPlayer(slug), getRadar(slug), getPlayerSeasons(slug)]);
+    const [p, radar, seasons, vitals] = await Promise.all([getPlayer(slug), getRadar(slug), getPlayerSeasons(slug), getPlayerVitals(slug)]);
     if (!p) return null;
+    const age = (() => {
+      if (!vitals.dob) return null; const d = new Date(vitals.dob); if (isNaN(+d)) return null;
+      const now = new Date(); let a = now.getFullYear() - d.getFullYear();
+      if (now.getMonth() < d.getMonth() || (now.getMonth() === d.getMonth() && now.getDate() < d.getDate())) a--;
+      return a >= 0 && a < 70 ? a : null;
+    })();
     const mapped = seasons.map((s) => ({
       season: s.season, matches: s.matches, sets: s.sets, kills: s.kills, attackErrors: s.attackErrors,
       attempts: s.attempts, blocks: s.blocks, digs: s.digs ?? 0, aces: s.aces, receptions: s.receptions,
@@ -36,9 +42,12 @@ export default async function ComparePage({
       receptions: p.stats.receptions, points: 0, rating: p.rating,
     }];
     return {
-      slug: p.slug, name: tc(p.name), position: p.position, nationality: p.nationality,
+      slug: p.slug, name: tc(p.name), position: p.position, nationality: p.nationality ?? vitals.nationality,
       club: p.club.name, country: p.club.country, league: p.league.name, logoUrl: p.club.logoUrl,
       rating: p.rating, percentile: p.percentile,
+      age, heightCm: vitals.heightCm, weightKg: vitals.weightKg,
+      spikeReachCm: vitals.spikeReachCm, blockReachCm: vitals.blockReachCm,
+      dominantHand: vitals.dominantHand, birthplace: vitals.birthplace,
       radar: radar.data ?? [], seasons: seasonList,
     } as CompareItem;
   }));
