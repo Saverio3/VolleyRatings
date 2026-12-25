@@ -51,9 +51,17 @@ def genders_for(slug):
         return ["women"]
     return ["men", "women"]
 
-# Filled by --discover, pasted back here for --load.
-# Shape: { "<comp_key>": { "men": <tournamentNo>, "women": <tournamentNo> }, ... }
-TN_MAP = {}
+# Resolved via --discover (men = lower id, women = men+1; verified via API).
+TN_MAP = {
+    "vnl-2025": {"men": 1542, "women": 1543},
+    "vnl-2024": {"men": 1439, "women": 1440},
+    "vnl-2023": {"men": 1344, "women": 1345},
+    "vnl-2022": {"men": 1257, "women": 1258},
+    "vnl-2021": {"men": 1216, "women": 1217},
+    "wch-2025-m": {"men": 1520}, "wch-2025-w": {"women": 1521},
+    "wch-2022-m": {"men": 1205}, "wch-2022-w": {"women": 1206},
+    "wch-2018-m": {"men": 1028}, "wch-2018-w": {"women": 1029},
+}
 
 # Human-readable league names
 LEAGUE_NAMES = {
@@ -365,11 +373,77 @@ def discover():
     print("\nTN_MAP = " + json.dumps(out, indent=2))
 
 
+def extract_bio(html):
+    dob = None
+    m = re.search(r'(?:birthDate|dateOfBirth)\\?"?\s*:\s*\\?"?(\d{4}-\d{2}-\d{2})', html)
+    if m:
+        dob = m.group(1)
+    if not dob:
+        m = re.search(r'\b([0-3]\d)/([01]\d)/((?:19|20)\d{2})\b', html)
+        if m:
+            dob = f"{m.group(3)}-{m.group(2)}-{m.group(1)}"
+    h = None
+    m = re.search(r'(?:height(?:Cm)?)\\?"?\s*:\s*\\?"?(\d{3})', html)
+    if m:
+        h = int(m.group(1))
+    if not h:
+        m = re.search(r'\b(1[5-9]\d|2[0-2]\d)\s*cm\b', html)
+        if m:
+            h = int(m.group(1))
+    if h and not (150 <= h <= 225):
+        h = None
+    if dob and not (1970 <= int(dob[:4]) <= 2012):
+        dob = None
+    return dob, h
+
+
+def bio():
+    """Scrape VW player bios (nationality + DOB + height) into vw_bio_staging."""
+    url, key = sb_env()
+    players = {}  # vw_no -> info
+    for key_, slug, year, strength in COMPS:
+        gmap = TN_MAP.get(key_, {})
+        for gender in genders_for(slug):
+            tn = gmap.get(gender)
+            if not tn:
+                continue
+            print(f"[roster] {key_}/{gender} tn={tn}", flush=True)
+            for cat in CATEGORIES:
+                for r in fetch_leaderboard(tn, cat):
+                    p = r.get("player") or {}
+                    no = p.get("no")
+                    if not no:
+                        continue
+                    team = r.get("team") or {}
+                    players.setdefault(no, {
+                        "first": (p.get("firstName") or "").strip(),
+                        "last": (p.get("lastName") or "").strip(),
+                        "nationality": r.get("countryName") or team.get("name"),
+                        "gender": gender, "slug": slug, "year": year,
+                    })
+    print(f"{len(players)} distinct VW players; fetching bios…", flush=True)
+    rows = []
+    for i, (no, info) in enumerate(players.items(), 1):
+        html = get(f"{comp_base(info['slug'], info['year'])}/players/{no}")
+        dob, h = extract_bio(html) if html else (None, None)
+        rows.append({
+            "vw_player_no": no, "name": f"{info['last']} {info['first']}".strip(),
+            "first_name": info["first"], "last_name": info["last"], "gender": info["gender"],
+            "nationality": info["nationality"], "dob": dob, "height_cm": h, "position": None,
+        })
+        if i % 100 == 0:
+            print(f"  {i}/{len(players)} (dob {sum(1 for x in rows if x['dob'])}, h {sum(1 for x in rows if x['height_cm'])})", flush=True)
+        time.sleep(0.15)
+    sb_upsert(url, key, "vw_bio_staging", rows, "vw_player_no", return_rep=False)
+    print(f"\nupserted {len(rows)} · with dob {sum(1 for x in rows if x['dob'])} · with height {sum(1 for x in rows if x['height_cm'])} · with nat {sum(1 for x in rows if x['nationality'])}")
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--discover", action="store_true")
     ap.add_argument("--load", action="store_true")
     ap.add_argument("--probe", action="store_true")
+    ap.add_argument("--bio", action="store_true")
     a = ap.parse_args()
     if a.probe:
         probe()
@@ -377,5 +451,7 @@ if __name__ == "__main__":
         discover()
     elif a.load:
         load()
+    elif a.bio:
+        bio()
     else:
-        print("pass --discover or --load")
+        print("pass --discover, --load or --bio")
