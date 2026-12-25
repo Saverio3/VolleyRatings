@@ -252,7 +252,7 @@ def scrape_comp(tn, gender):
 
 # ─── Supabase upsert helpers ────────────────────────────────────────────────
 def sb_env():
-    url = os.environ.get("SUPABASE_URL", "https://vrosepjopwqgfnpefkki.supabase.co").rstrip("/")
+    url = (os.environ.get("SUPABASE_URL") or "https://vrosepjopwqgfnpefkki.supabase.co").rstrip("/")
     key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
     if not key:
         print("SUPABASE_SERVICE_ROLE_KEY missing", file=sys.stderr)
