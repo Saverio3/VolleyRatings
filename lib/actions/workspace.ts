@@ -88,7 +88,24 @@ export async function saveShadowTeam(name: string, formation: string, slots: Rec
   if (!can(c.account.plan, "shadowTeam")) return { ok: false, error: "upgrade" };
   const { count } = await c.sb.from("shadow_teams").select("id", { count: "exact", head: true }).eq("owner_id", c.account.id);
   if (!withinLimit(c.account.plan, "shadowTeams", count ?? 0)) return { ok: false, error: "limit" };
-  await c.sb.from("shadow_teams").insert({ owner_id: c.account.id, name, formation, slots });
+  const { data } = await c.sb.from("shadow_teams").insert({ owner_id: c.account.id, name, formation, slots }).select("id").single();
+  revalidatePath("/dashboard");
+  return { ok: true, id: (data as any)?.id };
+}
+
+export async function updateShadowTeam(id: string, name: string, slots: Record<string, any>): Promise<Result> {
+  const c = await ctx();
+  if (!c) return { ok: false, error: "auth" };
+  if (!can(c.account.plan, "shadowTeam")) return { ok: false, error: "upgrade" };
+  await c.sb.from("shadow_teams").update({ name, slots }).eq("id", id).eq("owner_id", c.account.id);
+  revalidatePath("/dashboard");
+  return { ok: true, id };
+}
+
+export async function deleteShadowTeam(id: string): Promise<Result> {
+  const c = await ctx();
+  if (!c) return { ok: false, error: "auth" };
+  await c.sb.from("shadow_teams").delete().eq("id", id).eq("owner_id", c.account.id);
   revalidatePath("/dashboard");
   return { ok: true };
 }
