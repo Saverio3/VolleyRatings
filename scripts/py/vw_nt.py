@@ -73,9 +73,12 @@ def get(url, as_json=False, tries=4):
             if r.ok:
                 return r.json() if as_json else r.text
             last = f"HTTP {r.status_code}"
+            # Don't retry client errors (404 for a non-existent page variant, etc.)
+            if 400 <= r.status_code < 500 and r.status_code != 429:
+                return None
         except Exception as e:
             last = str(e)
-        time.sleep(2 * (i + 1))
+        time.sleep(1.5 * (i + 1))
     print(f"    ! give up {url} ({last})", file=sys.stderr)
     return None
 
