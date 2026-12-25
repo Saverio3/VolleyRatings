@@ -61,13 +61,17 @@ def collect_players(domain):
         html = get(u)
         if not html:
             continue
-        for m in re.finditer(r'href="/players/id/(\d+)/[^"]*"[^>]*>(.*?)</a>', html, re.DOTALL | re.IGNORECASE):
-            pid = int(m.group(1))
-            nm = re.sub(r"\s+", " ", strip_tags(m.group(2))).strip()
-            if nm and re.search(r"[A-Za-zĄąĆćĘꣳŃńÓ󌜏źŻż]", nm) and 3 <= len(nm) <= 48:
-                out.setdefault(pid, nm)
-            else:
-                out.setdefault(pid, None)
+        # name lives in the player-photo <img alt="...">; fall back to the <h3> anchor text
+        for m in re.finditer(r'href="/players/id/(\d+)/[^"]*"[^>]*class="player-box-photo">\s*<img[^>]*\balt="([^"]+)"', html, re.IGNORECASE):
+            pid = int(m.group(1)); nm = re.sub(r"\s+", " ", m.group(2)).strip()
+            if nm and 3 <= len(nm) <= 48:
+                out[pid] = nm
+        for m in re.finditer(r'<h3[^>]*>\s*<a href="/players/id/(\d+)/[^"]*"[^>]*>(.*?)</a>', html, re.DOTALL | re.IGNORECASE):
+            pid = int(m.group(1)); nm = re.sub(r"\s+", " ", strip_tags(m.group(2))).strip()
+            if pid not in out and nm and 3 <= len(nm) <= 48:
+                out[pid] = nm
+        for m in re.finditer(r"/players/id/(\d+)/", html):  # ensure every id present
+            out.setdefault(int(m.group(1)), None)
     return out
 
 
