@@ -15,6 +15,8 @@ import { ClubCrest } from "@/components/ui/ClubCrest";
 import { PlayerCard } from "@/components/cards/PlayerCard";
 import { CareerStats } from "@/components/player/CareerStats";
 import { AdvancedAnalytics } from "@/components/player/AdvancedAnalytics";
+import { TrajectoryProjection } from "@/components/player/TrajectoryProjection";
+import { computeProjection } from "@/lib/analytics/projection";
 import { positionMeta } from "@/lib/ui/scales";
 import { Scale, Info, ArrowUpRight, FileDown, TrendingUp, Lock, Cake, Ruler, Weight, MoveVertical, Hand, MapPin, ArrowRight, Bell } from "lucide-react";
 
@@ -57,6 +59,7 @@ export default async function PlayerPage({ params }: { params: { locale: string;
   ]);
   const nationality = p.nationality ?? vitals.nationality;
   const canSeeProjection = plan.features.trajectory;
+  const projection = canSeeProjection ? computeProjection(seasons, vitals.dob, p.position) : null;
 
   const jsonLd = {
     "@context": "https://schema.org", "@type": "Person", name: p.name,
@@ -126,6 +129,16 @@ export default async function PlayerPage({ params }: { params: { locale: string;
         leagueName={p.league.name}
         positionLabel={positionMeta[p.position].full}
       />
+
+      {/* ── Trajectory & projection (gated) ── */}
+      {canSeeProjection ? (
+        projection && <TrajectoryProjection p={projection} playerName={p.name} />
+      ) : (
+        <LockedTeaser
+          title="Trajectory & projection"
+          body="See this player's career curve, where they sit versus the typical arc for their position, and a forward projection with confidence bands — validated on thousands of real player seasons."
+        />
+      )}
 
       {/* ── Pro potential (gated) ── */}
       {prospect && (canSeeProjection ? (
