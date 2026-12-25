@@ -21,8 +21,8 @@ export const site = {
   /** Primary top-nav (marketing). Labels are i18n keys resolved in the header. */
   nav: [
     { key: "rankings", href: "/players" },
+    { key: "scout", href: "/scout" },
     { key: "leagues", href: "/leagues" },
-    { key: "students", href: "/students" },
     { key: "coaches", href: "/coaches" },
     { key: "pricing", href: "/pricing" },
   ],

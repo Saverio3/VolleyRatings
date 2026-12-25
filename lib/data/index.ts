@@ -198,6 +198,88 @@ export async function getSimilar(slug: string, n = 6): Promise<Player[]> {
   return seedStore.similar(slug, n);
 }
 
+// ─── Scout workbench (Find-a-Player) ──────────────────────────────────
+export type ScoutFilters = {
+  q?: string; positions?: string[]; gender?: string; country?: string; leagues?: string[];
+  ratingMin?: number; ratingMax?: number; ageMin?: number; ageMax?: number;
+  heightMin?: number; heightMax?: number; outlookMin?: number;
+  killsPerSetMin?: number; blocksPerSetMin?: number; acesPerSetMin?: number;
+  digsPerSetMin?: number; hitPctMin?: number; receptionMin?: number;
+  sort?: string; page?: number; pageSize?: number;
+};
+export type ScoutPlayer = {
+  slug: string; name: string; position: string; nationality: string | null;
+  club: { slug: string; name: string; logoUrl: string | null };
+  league: { slug: string; name: string; gender: string };
+  age: number | null; heightCm: number | null; rating: number | null;
+  ratingLow: number | null; ratingHigh: number | null; percentile: number | null;
+  killsPerSet: number | null; blocksPerSet: number | null; acesPerSet: number | null;
+  digsPerSet: number | null; hitPct: number | null; receptionExc: number | null;
+  proOutlook: number | null; tier: string | null;
+};
+function scoutRow(r: any): ScoutPlayer {
+  return {
+    slug: r.player_slug, name: r.name, position: r.position ?? "OH", nationality: r.nationality ?? null,
+    club: { slug: r.club_slug ?? "", name: r.club_name ?? "Free agent", logoUrl: r.club_logo ?? null },
+    league: { slug: r.league_slug ?? "", name: r.league_name ?? "", gender: r.league_gender ?? "women" },
+    age: r.age ?? null, heightCm: r.height_cm ?? null,
+    rating: r.rating ?? null, ratingLow: r.rating_low ?? null, ratingHigh: r.rating_high ?? null,
+    percentile: r.percentile ?? null,
+    killsPerSet: r.kills_per_set ?? null, blocksPerSet: r.blocks_per_set ?? null,
+    acesPerSet: r.aces_per_set ?? null, digsPerSet: r.digs_per_set ?? null,
+    hitPct: r.hit_pct_eff ?? null, receptionExc: r.reception_exc ?? null,
+    proOutlook: r.pro_outlook ?? null, tier: r.prospect_tier ?? r.role ?? null,
+  };
+}
+const SCOUT_SORT: Record<string, string> = {
+  rating: "rating", potential: "pro_outlook", age: "age", height: "height_cm",
+  kills: "kills_per_set", blocks: "blocks_per_set", aces: "aces_per_set", digs: "digs_per_set",
+};
+function applyScoutFilters(qb: any, f: ScoutFilters) {
+  let q = qb.not("rating", "is", null);
+  if (f.q) q = q.or(`name.ilike.%${f.q}%,club_name.ilike.%${f.q}%`);
+  if (f.positions?.length) q = q.in("position", f.positions);
+  if (f.gender) q = q.eq("league_gender", f.gender);
+  if (f.country) q = q.eq("league_country", f.country);
+  if (f.leagues?.length) q = q.in("league_slug", f.leagues);
+  if (f.ratingMin != null) q = q.gte("rating", f.ratingMin);
+  if (f.ratingMax != null) q = q.lte("rating", f.ratingMax);
+  if (f.ageMin != null) q = q.gte("age", f.ageMin);
+  if (f.ageMax != null) q = q.lte("age", f.ageMax);
+  if (f.heightMin != null) q = q.gte("height_cm", f.heightMin);
+  if (f.heightMax != null) q = q.lte("height_cm", f.heightMax);
+  if (f.outlookMin != null) q = q.gte("pro_outlook", f.outlookMin);
+  if (f.killsPerSetMin != null) q = q.gte("kills_per_set", f.killsPerSetMin);
+  if (f.blocksPerSetMin != null) q = q.gte("blocks_per_set", f.blocksPerSetMin);
+  if (f.acesPerSetMin != null) q = q.gte("aces_per_set", f.acesPerSetMin);
+  if (f.digsPerSetMin != null) q = q.gte("digs_per_set", f.digsPerSetMin);
+  if (f.hitPctMin != null) q = q.gte("hit_pct_eff", f.hitPctMin);
+  if (f.receptionMin != null) q = q.gte("reception_exc", f.receptionMin);
+  return q;
+}
+export async function getScoutResults(f: ScoutFilters): Promise<Paged<ScoutPlayer>> {
+  const page = f.page ?? 1, pageSize = f.pageSize ?? 25;
+  if (!USE_DB) return { rows: [], total: 0, page, pageSize };
+  try {
+    let q = applyScoutFilters(db().from("scout_catalog").select("*", { count: "exact" }), f);
+    const col = SCOUT_SORT[f.sort ?? "rating"] ?? "rating";
+    const asc = f.sort === "age"; // youngest-first is the useful default for age
+    q = q.order(col, { ascending: asc, nullsFirst: false }).range((page - 1) * pageSize, page * pageSize - 1);
+    const { data, count, error } = (await q) as { data: any[] | null; count: number | null; error: any };
+    if (error) throw error;
+    return { rows: (data ?? []).map(scoutRow), total: count ?? 0, page, pageSize };
+  } catch (e) { console.error("getScoutResults:", e); return { rows: [], total: 0, page, pageSize }; }
+}
+export async function getScoutScatter(f: ScoutFilters, limit = 600): Promise<{ slug: string; name: string; position: string; age: number | null; heightCm: number | null; rating: number | null; proOutlook: number | null }[]> {
+  if (!USE_DB) return [];
+  try {
+    let q = applyScoutFilters(db().from("scout_catalog").select("player_slug,name,position,age,height_cm,rating,pro_outlook"), f);
+    const { data, error } = (await q.order("rating", { ascending: false, nullsFirst: false }).limit(limit)) as { data: any[] | null; error: any };
+    if (error) throw error;
+    return (data ?? []).map((r) => ({ slug: r.player_slug, name: r.name, position: r.position ?? "OH", age: r.age ?? null, heightCm: r.height_cm ?? null, rating: r.rating ?? null, proOutlook: r.pro_outlook ?? null }));
+  } catch (e) { console.error("getScoutScatter:", e); return []; }
+}
+
 function leagueRow(r: any): League {
   return { slug: r.slug, name: r.name, country: r.country, gender: r.gender ?? "women", tier: r.tier ?? 1, strengthCoefficient: Number(r.strength_coefficient ?? 1) };
 }

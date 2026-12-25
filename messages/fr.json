@@ -22,7 +22,8 @@
     "students": "Lycéens",
     "college": "Université",
     "pro": "Pro",
-    "coaches": "Coachs"
+    "coaches": "Coachs",
+    "scout": "Trouver un joueur"
   },
   "home": {
     "heroEyebrow": "Volleyball scouting, finally quantified",
