@@ -12,7 +12,7 @@ on:
         required: true
         default: "discover"
         type: choice
-        options: ["discover", "load"]
+        options: ["discover", "load", "probe"]
 
 jobs:
   run:

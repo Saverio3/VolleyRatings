@@ -87,12 +87,31 @@ def comp_base(slug, year):
     return f"{BASE}/volleyball/competitions/{slug}" + (f"/{year}" if year else "")
 
 
+def _walk_find(obj, key, out):
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if k == key and isinstance(v, (int, str)) and str(v).isdigit():
+                out.append(int(v))
+            _walk_find(v, key, out)
+    elif isinstance(obj, list):
+        for v in obj:
+            _walk_find(v, key, out)
+
+
+def _next_data(html):
+    m = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', html, re.S)
+    if not m:
+        return None
+    try:
+        return json.loads(m.group(1))
+    except Exception:
+        return None
+
+
 def resolve_tn(slug, year, gender):
-    """Find the tournamentNo for one competition+gender from its server-rendered pages."""
+    """Find the tournamentNo for one competition+gender from its server-rendered __NEXT_DATA__."""
     cb = comp_base(slug, year)
-    # Gender-specific pages first (unambiguous), then generic.
-    candidates = [f"{cb}/standings/{gender}", f"{cb}/statistics/{gender}",
-                  f"{cb}/teams/{gender}", f"{cb}/statistics", cb]
+    candidates = [f"{cb}/player-statistics/{gender}", f"{cb}/statistics/{gender}", f"{cb}/statistics"]
     seen = {}
     for url in candidates:
         html = get(url)
@@ -100,16 +119,43 @@ def resolve_tn(slug, year, gender):
             continue
         nos = re.findall(r'"tournamentNo"\s*:\s*(\d+)', html)
         nos += re.findall(r'competitions/indoor/(\d+)/', html)
+        nd = _next_data(html)
+        if nd:
+            found = []
+            _walk_find(nd, "tournamentNo", found)
+            _walk_find(nd, "tournamentno", found)
+            nos += [str(x) for x in found]
         for n in nos:
             seen[n] = seen.get(n, 0) + 1
-        if gender in ("men", "women") and ("/standings/" in url or "/statistics/" in url) and nos:
-            # gender-specific page → trust the most frequent id here
-            best = max(set(nos), key=nos.count)
-            return int(best), seen
+        if nos:
+            return int(max(set(nos), key=nos.count)), seen
     if seen:
-        best = max(seen, key=seen.get)
-        return int(best), seen
+        return int(max(seen, key=seen.get)), seen
     return None, seen
+
+
+def probe():
+    """Diagnostic: can the runner see the HTML, and where is the id?"""
+    url = "https://www.volleyballworld.com/volleyball/competitions/volleyball-nations-league/2025/player-statistics/men"
+    try:
+        r = requests.get(url, headers=H, timeout=40, allow_redirects=True)
+        print(f"status={r.status_code} final_url={r.url} len={len(r.text)}")
+        t = r.text
+        print(f"has __NEXT_DATA__: {'__NEXT_DATA__' in t}")
+        print(f"has 'tournamentNo': {'tournamentNo' in t}")
+        print(f"has 'indoor/': {'competitions/indoor/' in t}")
+        print(f"has cloudflare/challenge markers: {('cf-challenge' in t.lower()) or ('just a moment' in t.lower()) or ('cloudflare' in t.lower())}")
+        nd = _next_data(t)
+        if nd:
+            found = []
+            _walk_find(nd, "tournamentNo", found)
+            print(f"__NEXT_DATA__ tournamentNo values: {sorted(set(found))}")
+        else:
+            print("no __NEXT_DATA__ parsed")
+        for m in re.findall(r'.{30}tournamentNo.{30}', t)[:5]:
+            print("  ctx:", m)
+    except Exception as e:
+        print("probe error:", e)
 
 
 def fetch_leaderboard(tn, category):
@@ -316,8 +362,11 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--discover", action="store_true")
     ap.add_argument("--load", action="store_true")
+    ap.add_argument("--probe", action="store_true")
     a = ap.parse_args()
-    if a.discover:
+    if a.probe:
+        probe()
+    elif a.discover:
         discover()
     elif a.load:
         load()
