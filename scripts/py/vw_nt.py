@@ -130,7 +130,7 @@ def id_counts(slug, year, gender):
     """Count tournamentNo occurrences on a competition+gender player-statistics page."""
     cb = comp_base(slug, year)
     counts = {}
-    for url in (f"{cb}/player-statistics/{gender}", f"{cb}/statistics/{gender}"):
+    for url in (f"{cb}/player-statistics/{gender}", f"{cb}/statistics/{gender}", f"{cb}/player-statistics", f"{cb}/statistics"):
         html = get(url)
         if not html:
             continue
