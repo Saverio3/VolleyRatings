@@ -68,6 +68,7 @@ TN_MAP = {
     "wch-2025-m": {"men": 1520}, "wch-2025-w": {"women": 1521},
     "wch-2022-m": {"men": 1205}, "wch-2022-w": {"women": 1206},
     "wch-2018-m": {"men": 1028}, "wch-2018-w": {"women": 1029},
+    "it-superlega": {"men": 1798}, "it-a1-women": {"women": 1634},
 }
 
 # Human-readable league names
