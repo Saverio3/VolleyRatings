@@ -45,6 +45,95 @@ export async function toggleSavePlayer(slug: string): Promise<Result> {
   return { ok: true, saved: true };
 }
 
+// ─── Teams ──────────────────────────────────────────────────────────
+async function myTeamId(sb: ReturnType<typeof createServerSupabase>, userId: string): Promise<string | null> {
+  const { data } = await sb.from("team_members").select("team_id").eq("user_id", userId).maybeSingle();
+  return (data as any)?.team_id ?? null;
+}
+export async function createTeam(name: string): Promise<Result> {
+  const c = await ctx();
+  if (!c) return { ok: false, error: "auth" };
+  if (!can(c.account.plan, "sharedShortlists")) return { ok: false, error: "upgrade" };
+  if (await myTeamId(c.sb, c.account.id)) return { ok: false, error: "exists" };
+  const { data } = await c.sb.from("teams").insert({ name: name.trim() || "My team", owner_id: c.account.id, plan: c.account.plan }).select("id").single();
+  const tid = (data as any)?.id;
+  await c.sb.from("team_members").insert({ team_id: tid, user_id: c.account.id, role: "owner" });
+  await c.sb.from("profiles").update({ team_id: tid }).eq("id", c.account.id);
+  revalidatePath("/dashboard/team");
+  return { ok: true, id: tid };
+}
+export async function addTeamMemberByEmail(email: string, role = "scout"): Promise<Result> {
+  const c = await ctx();
+  if (!c) return { ok: false, error: "auth" };
+  const { data: team } = await c.sb.from("teams").select("id").eq("owner_id", c.account.id).maybeSingle();
+  if (!team) return { ok: false, error: "not_owner" };
+  const { data: prof } = await c.sb.from("profiles").select("id").ilike("email", email.trim()).maybeSingle();
+  if (!prof) return { ok: false, error: "no_user" };
+  const { data: ex } = await c.sb.from("team_members").select("user_id").eq("team_id", (team as any).id).eq("user_id", (prof as any).id).maybeSingle();
+  if (!ex) await c.sb.from("team_members").insert({ team_id: (team as any).id, user_id: (prof as any).id, role });
+  await c.sb.from("profiles").update({ team_id: (team as any).id }).eq("id", (prof as any).id);
+  revalidatePath("/dashboard/team");
+  return { ok: true };
+}
+export async function setMemberRole(userId: string, role: string): Promise<Result> {
+  const c = await ctx();
+  if (!c) return { ok: false, error: "auth" };
+  const { data: team } = await c.sb.from("teams").select("id,owner_id").eq("owner_id", c.account.id).maybeSingle();
+  if (!team) return { ok: false, error: "not_owner" };
+  if (userId === (team as any).owner_id) return { ok: false, error: "owner" };
+  await c.sb.from("team_members").update({ role }).eq("team_id", (team as any).id).eq("user_id", userId);
+  revalidatePath("/dashboard/team");
+  return { ok: true };
+}
+export async function removeTeamMember(userId: string): Promise<Result> {
+  const c = await ctx();
+  if (!c) return { ok: false, error: "auth" };
+  const { data: team } = await c.sb.from("teams").select("id,owner_id").eq("owner_id", c.account.id).maybeSingle();
+  if (!team) return { ok: false, error: "not_owner" };
+  if (userId === (team as any).owner_id) return { ok: false, error: "owner" };
+  await c.sb.from("team_members").delete().eq("team_id", (team as any).id).eq("user_id", userId);
+  await c.sb.from("profiles").update({ team_id: null }).eq("id", userId).eq("team_id", (team as any).id);
+  revalidatePath("/dashboard/team");
+  return { ok: true };
+}
+export async function shareShortlistWithTeam(listId: string, share: boolean): Promise<Result> {
+  const c = await ctx();
+  if (!c) return { ok: false, error: "auth" };
+  const tid = await myTeamId(c.sb, c.account.id);
+  await c.sb.from("shortlists").update({ shared: share, team_id: share ? tid : null }).eq("id", listId).eq("owner_id", c.account.id);
+  revalidatePath("/dashboard/shortlists");
+  return { ok: true };
+}
+
+// ─── Alerts ─────────────────────────────────────────────────────────
+export async function createPlayerAlert(slug: string, threshold: number | null, direction: "above" | "below" = "above"): Promise<Result> {
+  const c = await ctx();
+  if (!c) return { ok: false, error: "auth" };
+  const pid = await playerIdBySlug(c.sb, slug);
+  if (!pid) return { ok: false, error: "not_found" };
+  const { data: pc } = await c.sb.from("player_catalog").select("rating,name").eq("player_slug", slug).maybeSingle();
+  await c.sb.from("alerts").insert({
+    owner_id: c.account.id, kind: "player", player_id: pid, threshold, direction,
+    baseline: (pc as any)?.rating ?? null, label: (pc as any)?.name ?? slug, last_checked: new Date().toISOString(),
+  });
+  revalidatePath("/dashboard/alerts");
+  return { ok: true };
+}
+export async function deleteAlert(id: string): Promise<Result> {
+  const c = await ctx();
+  if (!c) return { ok: false, error: "auth" };
+  await c.sb.from("alerts").delete().eq("id", id).eq("owner_id", c.account.id);
+  revalidatePath("/dashboard/alerts");
+  return { ok: true };
+}
+export async function toggleAlert(id: string, active: boolean): Promise<Result> {
+  const c = await ctx();
+  if (!c) return { ok: false, error: "auth" };
+  await c.sb.from("alerts").update({ active }).eq("id", id).eq("owner_id", c.account.id);
+  revalidatePath("/dashboard/alerts");
+  return { ok: true };
+}
+
 // ─── Shortlist (multi-list) management ──────────────────────────────
 export async function createShortlist(name: string, color = "#22E07A"): Promise<Result> {
   const c = await ctx();

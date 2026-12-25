@@ -6,7 +6,7 @@ import { getAccount, getAccountPlan } from "@/lib/auth";
 import { getShortlist, getSavedSearches, getShadowTeams } from "@/lib/workspace-reads";
 import { supabaseConfigured } from "@/lib/supabase/server";
 import { PlayerCard } from "@/components/cards/PlayerCard";
-import { Scale, Users, Sparkles, LayoutGrid, Lock, Bookmark, ArrowRight, Target, Trophy, Plus, SlidersHorizontal } from "lucide-react";
+import { Scale, Users, Sparkles, LayoutGrid, Lock, Bookmark, ArrowRight, Target, Trophy, Plus, SlidersHorizontal, Bell } from "lucide-react";
 
 export const metadata: Metadata = { title: "Dashboard — VolleyRatings", robots: { index: false } };
 
@@ -25,7 +25,9 @@ export default async function DashboardPage({ params }: { params: { locale: stri
     { href: "/dashboard/smart-search", icon: Sparkles, title: "Smart search", desc: "Describe the player you need", locked: !plan.features.aiSearch },
     { href: "/compare", icon: Scale, title: "Compare", desc: "Overlay players side by side", locked: false },
     { href: "/dashboard/shortlists", icon: Bookmark, title: "Shortlists", desc: "Colour-coded lists with notes", locked: false },
+    { href: "/dashboard/alerts", icon: Bell, title: "Alerts", desc: "Watch players for rating changes", locked: false },
     { href: "/dashboard/squad-gap", icon: Users, title: "Squad gap analysis", desc: "Find where a squad is weakest", locked: !plan.features.squadGapAnalysis },
+    { href: "/dashboard/team", icon: Users, title: "Team", desc: "Seats, roles & shared shortlists", locked: !plan.features.sharedShortlists },
   ];
 
   const stats = [

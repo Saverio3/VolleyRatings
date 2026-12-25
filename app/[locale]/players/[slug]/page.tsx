@@ -16,7 +16,7 @@ import { PlayerCard } from "@/components/cards/PlayerCard";
 import { CareerStats } from "@/components/player/CareerStats";
 import { AdvancedAnalytics } from "@/components/player/AdvancedAnalytics";
 import { positionMeta } from "@/lib/ui/scales";
-import { Scale, Info, ArrowUpRight, FileDown, TrendingUp, Lock, Cake, Ruler, Weight, MoveVertical, Hand, MapPin, ArrowRight } from "lucide-react";
+import { Scale, Info, ArrowUpRight, FileDown, TrendingUp, Lock, Cake, Ruler, Weight, MoveVertical, Hand, MapPin, ArrowRight, Bell } from "lucide-react";
 
 export const dynamicParams = true;
 export const revalidate = 0;
@@ -109,6 +109,7 @@ export default async function PlayerPage({ params }: { params: { locale: string;
             <div className="mt-6 flex flex-wrap gap-2">
               <Link href={`/compare?players=${p.slug}`} className="btn btn-primary h-10 px-4 text-sm"><Scale className="h-4 w-4" /> {t("compareCta")}</Link>
               <SaveButton slug={p.slug} initialSaved={savedSlugs.has(p.slug)} variant="full" />
+              {account && <Link href={`/dashboard/alerts?add=${p.slug}`} className="btn btn-ghost h-10 px-4 text-sm"><Bell className="h-4 w-4" /> Alert me</Link>}
               {plan.limits.pdfExportsPerMonth !== 0 && (
                 <a href={`/api/report/player/${p.slug}`} className="btn btn-ghost h-10 px-4 text-sm"><FileDown className="h-4 w-4" /> {t("report")}</a>
               )}
