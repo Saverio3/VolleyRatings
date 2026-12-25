@@ -1,0 +1,322 @@
+"""
+Volleyball World national-team competition scraper + loader.
+
+Pulls FIVB national-team events (VNL, World Championships, Olympic Games) — men + women,
+all stat categories incl. diggers + receivers (liberos) — from the public Volleyball World
+tRPC leaderboard API, and upserts them into the VolleyRatings Supabase DB.
+
+Runs on GitHub Actions (open network). The build sandbox cannot reach volleyballworld.com.
+
+Modes:
+  python vw_nt.py --discover     resolve each competition's men/women tournamentNo and print a map (no DB writes)
+  python vw_nt.py --load         scrape every competition in TN_MAP and upsert to Supabase
+
+Env (load mode): SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
+"""
+import argparse, json, os, re, sys, time, unicodedata
+from urllib.parse import quote
+import requests
+
+BASE = "https://en.volleyballworld.com"
+API = "https://www.volleyballworld.com/backend-api/api/trpc/competitionPlayerStatLeaderboard"
+UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+      "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36")
+H = {"User-Agent": UA, "Accept": "application/json,text/html"}
+
+CATEGORIES = ["best-scorers", "best-attackers", "best-blockers",
+              "best-servers", "best-receivers", "best-diggers", "best-setters"]
+
+# ─── Target competitions ────────────────────────────────────────────────────
+# key, slug, year (None = current/no-year path), strength_coefficient (elite national-team play)
+COMPS = [
+    ("vnl-2025", "volleyball-nations-league", "2025", 0.98),
+    ("vnl-2024", "volleyball-nations-league", "2024", 0.98),
+    ("vnl-2023", "volleyball-nations-league", "2023", 0.98),
+    ("vnl-2022", "volleyball-nations-league", "2022", 0.98),
+    ("vnl-2021", "volleyball-nations-league", "2021", 0.98),
+    ("wch-2025-m", "men-world-championship", "2025", 1.00),
+    ("wch-2025-w", "women-world-championship", "2025", 1.00),
+    ("wch-2022-m", "men-world-championship", "2022", 1.00),
+    ("wch-2022-w", "women-world-championship", "2022", 1.00),
+    ("wch-2018-m", "men-world-championship", "2018", 1.00),
+    ("wch-2018-w", "women-world-championship", "2018", 1.00),
+    ("og-2024", "volleyball-olympic-games-paris-2024", None, 1.00),
+    ("og-2020", "volleyball-olympic-games-tokyo-2020", None, 1.00),
+]
+# Which genders to resolve for each slug. World-champ slugs are already gendered.
+def genders_for(slug):
+    if slug.startswith("men-"):
+        return ["men"]
+    if slug.startswith("women-"):
+        return ["women"]
+    return ["men", "women"]
+
+# Filled by --discover, pasted back here for --load.
+# Shape: { "<comp_key>": { "men": <tournamentNo>, "women": <tournamentNo> }, ... }
+TN_MAP = {}
+
+# Human-readable league names
+LEAGUE_NAMES = {
+    "volleyball-nations-league": "FIVB Volleyball Nations League",
+    "men-world-championship": "FIVB World Championship",
+    "women-world-championship": "FIVB World Championship",
+    "volleyball-olympic-games-paris-2024": "Olympic Games",
+    "volleyball-olympic-games-tokyo-2020": "Olympic Games",
+}
+
+
+def get(url, as_json=False, tries=4):
+    last = None
+    for i in range(tries):
+        try:
+            r = requests.get(url, headers=H, timeout=40)
+            if r.ok:
+                return r.json() if as_json else r.text
+            last = f"HTTP {r.status_code}"
+        except Exception as e:
+            last = str(e)
+        time.sleep(2 * (i + 1))
+    print(f"    ! give up {url} ({last})", file=sys.stderr)
+    return None
+
+
+def comp_base(slug, year):
+    return f"{BASE}/volleyball/competitions/{slug}" + (f"/{year}" if year else "")
+
+
+def resolve_tn(slug, year, gender):
+    """Find the tournamentNo for one competition+gender from its server-rendered pages."""
+    cb = comp_base(slug, year)
+    # Gender-specific pages first (unambiguous), then generic.
+    candidates = [f"{cb}/standings/{gender}", f"{cb}/statistics/{gender}",
+                  f"{cb}/teams/{gender}", f"{cb}/statistics", cb]
+    seen = {}
+    for url in candidates:
+        html = get(url)
+        if not html:
+            continue
+        nos = re.findall(r'"tournamentNo"\s*:\s*(\d+)', html)
+        nos += re.findall(r'competitions/indoor/(\d+)/', html)
+        for n in nos:
+            seen[n] = seen.get(n, 0) + 1
+        if gender in ("men", "women") and ("/standings/" in url or "/statistics/" in url) and nos:
+            # gender-specific page → trust the most frequent id here
+            best = max(set(nos), key=nos.count)
+            return int(best), seen
+    if seen:
+        best = max(seen, key=seen.get)
+        return int(best), seen
+    return None, seen
+
+
+def fetch_leaderboard(tn, category):
+    rows, cursor = [], None
+    for _ in range(40):  # safety cap
+        payload = {"discipline": "volleyball", "tournamentNo": tn,
+                   "category": category, "direction": "forward"}
+        if cursor is not None:
+            payload["cursor"] = cursor
+        url = f"{API}?input={quote(json.dumps(payload, separators=(',', ':')))}"
+        data = get(url, as_json=True)
+        if not data:
+            break
+        d = (data.get("result") or {}).get("data") or {}
+        page = d.get("rows") or []
+        rows.extend(page)
+        cursor = d.get("nextCursor")
+        if cursor is None or not page:
+            break
+        time.sleep(0.3)
+    return rows
+
+
+def slugify(last, first, gender):
+    s = f"{last}-{first}-{gender}".lower()
+    s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode()
+    s = re.sub(r"[^a-z0-9]+", "-", s).strip("-")
+    return re.sub(r"-+", "-", s)
+
+
+def num(v):
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def scrape_comp(tn, gender):
+    """Return {player_slug: row_dict} merged across all stat categories."""
+    players = {}
+    for cat in CATEGORIES:
+        for r in fetch_leaderboard(tn, cat):
+            p = r.get("player") or {}
+            first, last = (p.get("firstName") or "").strip(), (p.get("lastName") or "").strip()
+            if not (first or last):
+                continue
+            slug = slugify(last, first, gender)
+            team = r.get("team") or {}
+            m = r.get("metrics") or {}
+            pr = players.setdefault(slug, {
+                "slug": slug,
+                "full_name": f"{last} {first}".strip(),
+                "nationality": r.get("countryName") or team.get("name"),
+                "country_code": team.get("code"),
+                "team_name": team.get("name"),
+                "matches": 0, "raw": {},
+            })
+            pr["matches"] = max(pr["matches"], int(r.get("matchesPlayed") or 0))
+            pr["raw"][cat] = m
+            def g(*keys):
+                for k in keys:
+                    if k in m and m[k] is not None:
+                        return num(m[k])
+                return None
+            if cat == "best-scorers":
+                pr["points"] = g("points", "total")
+            elif cat == "best-attackers":
+                pr["kills"] = g("success", "successful", "kills", "points")
+                pr["attempts"] = g("attempts", "total")
+                sp = g("successPercentage")
+                pr["hit_pct"] = round(sp / 100, 4) if sp is not None else None
+                pr["attack_errors"] = g("errors")
+            elif cat == "best-blockers":
+                pr["blocks"] = g("points", "kills", "blocks", "success", "total")
+            elif cat == "best-servers":
+                pr["aces"] = g("points", "aces", "success")
+                pr["serve_errors"] = g("errors")
+            elif cat == "best-receivers":
+                pr["receptions"] = g("attempts", "total", "receptions")
+                sp = g("successPercentage")
+                pr["reception_pos"] = round(sp / 100, 4) if sp is not None else None
+            elif cat == "best-diggers":
+                pr["digs"] = g("digs", "success", "total")
+        time.sleep(0.2)
+    return players
+
+
+# ─── Supabase upsert helpers ────────────────────────────────────────────────
+def sb_env():
+    url = os.environ.get("SUPABASE_URL", "https://vrosepjopwqgfnpefkki.supabase.co").rstrip("/")
+    key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
+    if not key:
+        print("SUPABASE_SERVICE_ROLE_KEY missing", file=sys.stderr)
+        sys.exit(1)
+    return url, key
+
+
+def sb_upsert(url, key, table, rows, on_conflict, return_rep=True):
+    if not rows:
+        return []
+    out = []
+    hdr = {"apikey": key, "Authorization": f"Bearer {key}",
+           "Content-Type": "application/json",
+           "Prefer": "resolution=merge-duplicates" + (",return=representation" if return_rep else ",return=minimal")}
+    for i in range(0, len(rows), 500):
+        chunk = rows[i:i + 500]
+        r = requests.post(f"{url}/rest/v1/{table}?on_conflict={on_conflict}",
+                          headers=hdr, data=json.dumps(chunk), timeout=90)
+        if not r.ok:
+            print(f"  ! upsert {table} failed {r.status_code}: {r.text[:300]}", file=sys.stderr)
+            r.raise_for_status()
+        if return_rep:
+            out.extend(r.json())
+    return out
+
+
+def load():
+    url, key = sb_env()
+    total_rows = 0
+    for key_, slug, year, strength in COMPS:
+        gmap = TN_MAP.get(key_, {})
+        for gender in genders_for(slug):
+            tn = gmap.get(gender)
+            if not tn:
+                print(f"[skip] {key_}/{gender}: no tournamentNo in TN_MAP")
+                continue
+            lslug = f"nt-{key_}-{gender}" if slug.startswith(("men-", "women-")) is False else f"nt-{key_}"
+            lname = f"{LEAGUE_NAMES.get(slug, slug)} — {gender.title()}" + (f" {year}" if year else "")
+            season = year or re.search(r"(\d{4})", slug).group(1)
+            print(f"[load] {key_}/{gender} tn={tn} season={season} …", flush=True)
+
+            league = sb_upsert(url, key, "leagues",
+                               [{"slug": lslug, "name": LEAGUE_NAMES.get(slug, slug) + f" — {gender.title()}",
+                                 "country": "INT", "gender": gender, "tier": 0,
+                                 "strength_coefficient": strength}],
+                               "slug")
+            league_id = league[0]["id"]
+
+            players = scrape_comp(tn, gender)
+            if not players:
+                print(f"    (no rows)")
+                continue
+
+            # upsert players
+            prows = [{"slug": p["slug"], "full_name": p["full_name"],
+                      "nationality": p.get("nationality")} for p in players.values()]
+            pres = sb_upsert(url, key, "players", prows, "slug")
+            pid = {r["slug"]: r["id"] for r in pres}
+
+            # upsert national-team "clubs" (shared per country+gender)
+            clubs = {}
+            for p in players.values():
+                code = (p.get("country_code") or "").lower() or slugify(p.get("team_name") or "nt", "", gender)
+                cslug = f"nt-{code}-{gender}"
+                clubs[cslug] = {"slug": cslug, "name": p.get("team_name") or (p.get("nationality") or "National Team"),
+                                "country": (p.get("country_code") or "")[:3] or None}
+                p["_cslug"] = cslug
+            cres = sb_upsert(url, key, "clubs", list(clubs.values()), "slug")
+            cid = {r["slug"]: r["id"] for r in cres}
+
+            # build player_seasons
+            ps = []
+            for p in players.values():
+                if p["slug"] not in pid:
+                    continue
+                ps.append({
+                    "player_id": pid[p["slug"]], "league_id": league_id,
+                    "club_id": cid.get(p.get("_cslug")), "season": season,
+                    "competition": str(tn), "matches": p.get("matches") or None,
+                    "kills": int(p["kills"]) if p.get("kills") is not None else None,
+                    "attempts": int(p["attempts"]) if p.get("attempts") is not None else None,
+                    "attack_errors": int(p["attack_errors"]) if p.get("attack_errors") is not None else None,
+                    "hit_pct": p.get("hit_pct"),
+                    "blocks": int(p["blocks"]) if p.get("blocks") is not None else None,
+                    "aces": int(p["aces"]) if p.get("aces") is not None else None,
+                    "serve_errors": int(p["serve_errors"]) if p.get("serve_errors") is not None else None,
+                    "digs": int(p["digs"]) if p.get("digs") is not None else None,
+                    "receptions": int(p["receptions"]) if p.get("receptions") is not None else None,
+                    "reception_pos": p.get("reception_pos"),
+                    "points": p.get("points"),
+                    "raw": p.get("raw"),
+                })
+            sb_upsert(url, key, "player_seasons", ps,
+                      "player_id,league_id,season", return_rep=False)
+            total_rows += len(ps)
+            print(f"    ✓ {len(ps)} player-seasons "
+                  f"(digs>0: {sum(1 for x in ps if x.get('digs'))}, "
+                  f"recep>0: {sum(1 for x in ps if x.get('reception_pos'))})")
+    print(f"\nDONE — {total_rows} national-team player-seasons upserted.")
+
+
+def discover():
+    out = {}
+    for key_, slug, year, strength in COMPS:
+        out[key_] = {}
+        for gender in genders_for(slug):
+            tn, seen = resolve_tn(slug, year, gender)
+            out[key_][gender] = tn
+            print(f"{key_:12} {gender:6} -> tn={tn}   (candidates: {dict(sorted(seen.items(), key=lambda x:-x[1]))})")
+    print("\nTN_MAP = " + json.dumps(out, indent=2))
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--discover", action="store_true")
+    ap.add_argument("--load", action="store_true")
+    a = ap.parse_args()
+    if a.discover:
+        discover()
+    elif a.load:
+        load()
+    else:
+        print("pass --discover or --load")

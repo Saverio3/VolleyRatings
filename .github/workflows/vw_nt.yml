@@ -1,0 +1,30 @@
+name: National teams (VNL / Worlds / Olympics) → Supabase
+
+# Pulls FIVB national-team competitions (VNL, World Championships, Olympic Games),
+# men + women, all stat categories incl. digs + reception, into Supabase.
+# Runs on GitHub's runners (open network); the build sandbox cannot reach volleyballworld.com.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "discover (print tournamentNo map) or load (scrape + upsert)"
+        required: true
+        default: "discover"
+        type: choice
+        options: ["discover", "load"]
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install requests
+      - name: Run
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: python scripts/py/vw_nt.py --${{ github.event.inputs.mode || 'discover' }}
