@@ -56,11 +56,6 @@ export function CareerStats({
   const [selKey, setSelKey] = useState(seasons[0] ? keyOf(seasons[0]) : "");
   const [perSet, setPerSet] = useState(false);
   const [open, setOpen] = useState(false);
-  if (!seasons.length) return null;
-
-  const s = seasons.find((x) => keyOf(x) === selKey) ?? seasons[0];
-  const sets = s.sets || 0;
-  const raw = s.raw || {};
 
   // seasons grouped by season label (newest-first), each with its competitions
   const groups = useMemo(() => {
@@ -72,6 +67,12 @@ export function CareerStats({
     }
     return out;
   }, [seasons]);
+
+  if (!seasons.length) return null;
+
+  const s = seasons.find((x) => keyOf(x) === selKey) ?? seasons[0];
+  const sets = s.sets || 0;
+  const raw = s.raw || {};
   const clubOf = (g: { entries: S[] }) => g.entries.find((e) => e.club)?.club?.name ?? null;
 
   const num = (v: number | null | undefined) =>
