@@ -50,14 +50,25 @@ def get(url, tries=3):
 
 
 def collect_ids(domain):
-    ids = set()
+    return sorted(collect_players(domain).keys())
+
+
+def collect_players(domain):
+    """Map player id -> name, harvested from the listing anchors (static text;
+    the profile <title> is JS-filled and empty in the raw HTML)."""
+    out = {}
     for u in listing_urls(domain):
         html = get(u)
         if not html:
             continue
-        for m in re.findall(r"/players/id/(\d+)/", html):
-            ids.add(int(m))
-    return sorted(ids)
+        for m in re.finditer(r'href="/players/id/(\d+)/[^"]*"[^>]*>(.*?)</a>', html, re.DOTALL | re.IGNORECASE):
+            pid = int(m.group(1))
+            nm = re.sub(r"\s+", " ", strip_tags(m.group(2))).strip()
+            if nm and re.search(r"[A-Za-zĄąĆćĘꣳŃńÓ󌜏źŻż]", nm) and 3 <= len(nm) <= 48:
+                out.setdefault(pid, nm)
+            else:
+                out.setdefault(pid, None)
+    return out
 
 
 def strip_tags(s):
@@ -79,9 +90,15 @@ def parse_profile(html):
         return m.group(1).strip() if m else None
     # name from <title> or h1
     name = None
-    mt = re.search(r"<title>\s*([^<|]+)", html)
-    if mt:
-        name = re.sub(r"\s+", " ", mt.group(1)).strip()
+    mh = re.search(r"<h1[^>]*>(.*?)</h1>", html, re.DOTALL | re.IGNORECASE)
+    if mh:
+        cand = re.sub(r"\s+", " ", strip_tags(mh.group(1))).strip()
+        if cand and re.search(r"[A-Za-z]", cand):
+            name = cand.split(" - ")[0].strip()
+    if not name:
+        mt = re.search(r"<title>\s*([^<|]{2,})", html)
+        if mt:
+            name = re.sub(r"\s+", " ", mt.group(1)).strip().split(" - ")[0].strip() or None
     dob = None
     md = re.search(r"Data urodzenia\s*:?\s*(\d{2})\.(\d{2})\.(\d{4})", txt)
     if md:
@@ -123,27 +140,31 @@ def upsert(url, key, rows):
 
 def discover():
     for domain, gender in SITES:
-        ids = collect_ids(domain)
-        print(f"{domain} ({gender}): {len(ids)} player ids")
+        players = collect_players(domain)
+        named = {k: v for k, v in players.items() if v}
+        print(f"{domain} ({gender}): {len(players)} ids, {len(named)} with names")
+        for pid, nm in list(named.items())[:4]:
+            print(f"    {pid}: {nm}")
 
 
 def bio():
     url, key = sb()
     total = 0; good = 0
     for domain, gender in SITES:
-        ids = collect_ids(domain)
-        print(f"{domain} ({gender}): {len(ids)} ids")
+        players = collect_players(domain)
+        print(f"{domain} ({gender}): {len(players)} ids")
         rows = []
-        for pid in ids:
+        for pid, listing_name in players.items():
             html = get(f"https://{domain}/players/id/{pid}/nocookies/1.html")
             if not html:
                 continue
             p = parse_profile(html)
+            name = listing_name or p["name"]
             if not (p["dob"] or p["height_cm"] or p["reach_cm"]):
                 continue
             good += 1
             rows.append({"player_no": pid, "domain": domain, "gender": gender,
-                         "name": p["name"], "dob": p["dob"], "height_cm": p["height_cm"],
+                         "name": name, "dob": p["dob"], "height_cm": p["height_cm"],
                          "weight_kg": p["weight_kg"], "reach_cm": p["reach_cm"],
                          "position": p["position"], "raw": p})
             total += 1
