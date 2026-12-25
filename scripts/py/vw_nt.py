@@ -42,9 +42,16 @@ COMPS = [
     ("wch-2018-w", "women-world-championship", "2018", 1.00),
     ("og-2024", "volleyball-olympic-games-paris-2024", None, 1.00),
     ("og-2020", "volleyball-olympic-games-tokyo-2020", None, 1.00),
+    # VW-hosted domestic leagues (current season) — big bio coverage
+    ("it-superlega", "superlega", None, 1.15),
+    ("it-a1-women", "legavolley-femminile-a1", None, 1.15),
 ]
-# Which genders to resolve for each slug. World-champ slugs are already gendered.
+# Single-gender league slugs that aren't prefixed men-/women-
+LEAGUE_GENDER = {"superlega": ["men"], "legavolley-femminile-a1": ["women"]}
+
 def genders_for(slug):
+    if slug in LEAGUE_GENDER:
+        return LEAGUE_GENDER[slug]
     if slug.startswith("men-"):
         return ["men"]
     if slug.startswith("women-"):
@@ -374,22 +381,22 @@ def discover():
 
 
 def extract_bio(html):
+    txt = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html))  # stripped visible text
     dob = None
     m = re.search(r'(?:birthDate|dateOfBirth)\\?"?\s*:\s*\\?"?(\d{4}-\d{2}-\d{2})', html)
     if m:
         dob = m.group(1)
     if not dob:
-        m = re.search(r'\b([0-3]\d)/([01]\d)/((?:19|20)\d{2})\b', html)
+        m = re.search(r'[Bb]irth\s*date\D{0,12}([0-3]\d)/([01]\d)/((?:19|20)\d{2})', txt) \
+            or re.search(r'\b([0-3]\d)/([01]\d)/((?:19|20)\d{2})\b', txt)
         if m:
             dob = f"{m.group(3)}-{m.group(2)}-{m.group(1)}"
     h = None
-    m = re.search(r'(?:height(?:Cm)?)\\?"?\s*:\s*\\?"?(\d{3})', html)
+    m = re.search(r'[Hh]eight\D{0,15}(1[5-9]\d|2[0-2]\d)\s*cm', txt) \
+        or re.search(r'(?:height(?:Cm)?)\\?"?\s*:\s*\\?"?(1[5-9]\d|2[0-2]\d)', html) \
+        or re.search(r'\b(1[5-9]\d|2[0-2]\d)\s*cm\b', txt)
     if m:
         h = int(m.group(1))
-    if not h:
-        m = re.search(r'\b(1[5-9]\d|2[0-2]\d)\s*cm\b', html)
-        if m:
-            h = int(m.group(1))
     if h and not (150 <= h <= 225):
         h = None
     if dob and not (1970 <= int(dob[:4]) <= 2012):
