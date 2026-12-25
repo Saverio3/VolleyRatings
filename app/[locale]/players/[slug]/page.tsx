@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
-import { getPlayer, getPlayerVitals, getPlayerSeasons, getRadar, getSimilar, topPlayerSlugs, getProspectBySlug } from "@/lib/data";
+import { getPlayer, getPlayerVitals, getPlayerSeasons, getRadar, getSimilar, topPlayerSlugs, getProspectBySlug, getLeague } from "@/lib/data";
 import type { Player } from "@/lib/data/types";
 import { getSavedSlugs, getScoutNotes } from "@/lib/workspace-reads";
 import { getAccount, getAccountPlan } from "@/lib/auth";
@@ -14,6 +14,7 @@ import { Flag } from "@/components/ui/Flag";
 import { ClubCrest } from "@/components/ui/ClubCrest";
 import { PlayerCard } from "@/components/cards/PlayerCard";
 import { CareerStats } from "@/components/player/CareerStats";
+import { AdvancedAnalytics } from "@/components/player/AdvancedAnalytics";
 import { positionMeta } from "@/lib/ui/scales";
 import { Scale, Info, ArrowUpRight, FileDown, TrendingUp, Lock, Cake, Ruler, Weight, MoveVertical, Hand, MapPin, ArrowRight } from "lucide-react";
 
@@ -50,9 +51,9 @@ export default async function PlayerPage({ params }: { params: { locale: string;
   const p = await getPlayer(params.slug);
   if (!p) notFound();
 
-  const [vitals, radar, seasons, similar, savedSlugs, notes, account, plan, prospect] = await Promise.all([
+  const [vitals, radar, seasons, similar, savedSlugs, notes, account, plan, prospect, league] = await Promise.all([
     getPlayerVitals(p.slug), getRadar(p.slug), getPlayerSeasons(p.slug), getSimilar(p.slug, 8),
-    getSavedSlugs(), getScoutNotes(p.slug), getAccount(), getAccountPlan(), getProspectBySlug(p.slug),
+    getSavedSlugs(), getScoutNotes(p.slug), getAccount(), getAccountPlan(), getProspectBySlug(p.slug), getLeague(p.league.slug),
   ]);
   const nationality = p.nationality ?? vitals.nationality;
   const canSeeProjection = plan.features.trajectory;
@@ -160,6 +161,18 @@ export default async function PlayerPage({ params }: { params: { locale: string;
           body="See this player's probability of turning pro, the level she's projected to reach, and the past players she most resembles."
         />
       ))}
+
+      {/* advanced analytics (gated) */}
+      {canSeeProjection && (
+        <AdvancedAnalytics
+          seasons={seasons}
+          percentile={p.percentile}
+          leagueName={p.league.name}
+          leagueStrength={league?.strengthCoefficient ?? null}
+          position={p.position}
+          proOutlook={prospect?.proOutlook ?? null}
+        />
+      )}
 
       {/* method + scout notes */}
       <section className="mt-6 card-elevated rounded-3xl p-5">
