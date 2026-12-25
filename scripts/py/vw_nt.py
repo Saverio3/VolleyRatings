@@ -42,6 +42,15 @@ COMPS = [
     ("wch-2018-w", "women-world-championship", "2018", 1.00),
     ("og-2024", "volleyball-olympic-games-paris-2024", None, 1.00),
     ("og-2020", "volleyball-olympic-games-tokyo-2020", None, 1.00),
+    # --- expansion candidates (discover resolves what exists; 404s fast-skip) ---
+    ("vnl-2019", "volleyball-nations-league", "2019", 0.98),
+    ("vnl-2018", "volleyball-nations-league", "2018", 0.98),
+    ("wch-2014-m", "men-world-championship", "2014", 1.00),
+    ("wch-2014-w", "women-world-championship", "2014", 1.00),
+    ("wcup-2019-m", "men-world-cup", "2019", 1.00),
+    ("wcup-2019-w", "women-world-cup", "2019", 1.00),
+    ("chal-2024-m", "men-challenger-cup", "2024", 0.95),
+    ("chal-2024-w", "women-challenger-cup", "2024", 0.95),
     # VW-hosted domestic leagues (current season) — big bio coverage
     ("it-superlega", "superlega", None, 1.15),
     ("it-a1-women", "legavolley-femminile-a1", None, 1.15),
