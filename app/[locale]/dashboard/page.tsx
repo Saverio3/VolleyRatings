@@ -24,7 +24,7 @@ export default async function DashboardPage({ params }: { params: { locale: stri
     { href: "/dashboard/shadow-team", icon: LayoutGrid, title: "Scouting board", desc: "Court view — build shadow line-ups", locked: !plan.features.shadowTeam, primary: true },
     { href: "/dashboard/smart-search", icon: Sparkles, title: "Smart search", desc: "Describe the player you need", locked: !plan.features.aiSearch },
     { href: "/compare", icon: Scale, title: "Compare", desc: "Overlay players side by side", locked: false },
-    { href: "/players", icon: Trophy, title: "Rankings & database", desc: "Every rated player, ranked", locked: false },
+    { href: "/dashboard/shortlists", icon: Bookmark, title: "Shortlists", desc: "Colour-coded lists with notes", locked: false },
     { href: "/dashboard/squad-gap", icon: Users, title: "Squad gap analysis", desc: "Find where a squad is weakest", locked: !plan.features.squadGapAnalysis },
   ];
 

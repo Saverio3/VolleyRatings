@@ -45,6 +45,70 @@ export async function toggleSavePlayer(slug: string): Promise<Result> {
   return { ok: true, saved: true };
 }
 
+// ─── Shortlist (multi-list) management ──────────────────────────────
+export async function createShortlist(name: string, color = "#22E07A"): Promise<Result> {
+  const c = await ctx();
+  if (!c) return { ok: false, error: "auth" };
+  if (!name.trim()) return { ok: false, error: "empty" };
+  const { data } = await c.sb.from("shortlists").insert({ owner_id: c.account.id, name: name.trim(), color }).select("id").single();
+  revalidatePath("/dashboard/shortlists");
+  return { ok: true, id: (data as any)?.id };
+}
+export async function renameShortlist(id: string, name: string): Promise<Result> {
+  const c = await ctx();
+  if (!c) return { ok: false, error: "auth" };
+  await c.sb.from("shortlists").update({ name: name.trim() || "Untitled" }).eq("id", id).eq("owner_id", c.account.id);
+  revalidatePath("/dashboard/shortlists");
+  return { ok: true };
+}
+export async function recolorShortlist(id: string, color: string): Promise<Result> {
+  const c = await ctx();
+  if (!c) return { ok: false, error: "auth" };
+  await c.sb.from("shortlists").update({ color }).eq("id", id).eq("owner_id", c.account.id);
+  revalidatePath("/dashboard/shortlists");
+  return { ok: true };
+}
+export async function deleteShortlist(id: string): Promise<Result> {
+  const c = await ctx();
+  if (!c) return { ok: false, error: "auth" };
+  await c.sb.from("shortlist_players").delete().eq("shortlist_id", id);
+  await c.sb.from("shortlists").delete().eq("id", id).eq("owner_id", c.account.id);
+  revalidatePath("/dashboard/shortlists");
+  return { ok: true };
+}
+export async function addToList(listId: string, slug: string): Promise<Result> {
+  const c = await ctx();
+  if (!c) return { ok: false, error: "auth" };
+  const { data: own } = await c.sb.from("shortlists").select("id").eq("id", listId).eq("owner_id", c.account.id).maybeSingle();
+  if (!own) return { ok: false, error: "not_found" };
+  const pid = await playerIdBySlug(c.sb, slug);
+  if (!pid) return { ok: false, error: "not_found" };
+  const { count } = await c.sb.from("shortlist_players").select("player_id", { count: "exact", head: true }).eq("shortlist_id", listId);
+  if (!withinLimit(c.account.plan, "savedPlayers", count ?? 0)) return { ok: false, error: "limit" };
+  const { data: ex } = await c.sb.from("shortlist_players").select("player_id").eq("shortlist_id", listId).eq("player_id", pid).maybeSingle();
+  if (!ex) await c.sb.from("shortlist_players").insert({ shortlist_id: listId, player_id: pid });
+  revalidatePath("/dashboard/shortlists");
+  return { ok: true };
+}
+export async function removeFromList(listId: string, slug: string): Promise<Result> {
+  const c = await ctx();
+  if (!c) return { ok: false, error: "auth" };
+  const pid = await playerIdBySlug(c.sb, slug);
+  if (!pid) return { ok: false, error: "not_found" };
+  await c.sb.from("shortlist_players").delete().eq("shortlist_id", listId).eq("player_id", pid);
+  revalidatePath("/dashboard/shortlists");
+  return { ok: true };
+}
+export async function setListNote(listId: string, slug: string, note: string): Promise<Result> {
+  const c = await ctx();
+  if (!c) return { ok: false, error: "auth" };
+  const pid = await playerIdBySlug(c.sb, slug);
+  if (!pid) return { ok: false, error: "not_found" };
+  await c.sb.from("shortlist_players").update({ note }).eq("shortlist_id", listId).eq("player_id", pid);
+  revalidatePath("/dashboard/shortlists");
+  return { ok: true };
+}
+
 export async function addScoutNote(slug: string, body: string): Promise<Result> {
   const c = await ctx();
   if (!c) return { ok: false, error: "auth" };
