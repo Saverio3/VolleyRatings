@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
-import { getPlayer, getPlayerVitals, getPlayerSeasons, getRadar, getSimilar, topPlayerSlugs, getProspectBySlug, type PlayerVitals, type PlayerSeasonFull } from "@/lib/data";
+import { getPlayer, getPlayerVitals, getPlayerSeasons, getRadar, getSimilar, topPlayerSlugs, getProspectBySlug } from "@/lib/data";
 import type { Player } from "@/lib/data/types";
 import { getSavedSlugs, getScoutNotes } from "@/lib/workspace-reads";
 import { getAccount, getAccountPlan } from "@/lib/auth";
@@ -12,9 +12,8 @@ import { ScoutNotes } from "@/components/workspace/ScoutNotes";
 import { PositionChip } from "@/components/ui/PositionChip";
 import { Flag } from "@/components/ui/Flag";
 import { ClubCrest } from "@/components/ui/ClubCrest";
-import { ProfileBars } from "@/components/player/ProfileBars";
 import { PlayerCard } from "@/components/cards/PlayerCard";
-import { SeasonStats } from "@/components/player/SeasonStats";
+import { CareerStats } from "@/components/player/CareerStats";
 import { positionMeta } from "@/lib/ui/scales";
 import { Scale, Info, ArrowUpRight, FileDown, TrendingUp, Lock, Cake, Ruler, Weight, MoveVertical, Hand, MapPin, ArrowRight } from "lucide-react";
 
@@ -117,15 +116,14 @@ export default async function PlayerPage({ params }: { params: { locale: string;
         </div>
       </section>
 
-      {/* ── Profile radar + season stats ── */}
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
-        <section className="card-elevated rounded-3xl p-6">
-          <h2 className="mb-1 font-display text-lg font-bold">{t("profileTitle")}</h2>
-          <p className="mb-4 text-sm text-muted">{radar.cohortSize >= 10 ? `Percentile vs ${radar.cohortSize} ${p.position} players in ${p.league.name}` : "Percentile within position"}</p>
-          <ProfileBars data={radar.data} />
-        </section>
-        <SeasonStats seasons={seasons} />
-      </div>
+      {/* ── Skill profile + season stats + career (merged) ── */}
+      <CareerStats
+        seasons={seasons}
+        radar={radar.data}
+        cohortSize={radar.cohortSize}
+        leagueName={p.league.name}
+        positionLabel={positionMeta[p.position].full}
+      />
 
       {/* ── Pro potential (gated) ── */}
       {prospect && (canSeeProjection ? (
@@ -163,40 +161,46 @@ export default async function PlayerPage({ params }: { params: { locale: string;
         />
       ))}
 
-      {/* ── Career history ── */}
-      {seasons.length > 0 && (
-        <section className="mt-6 card-elevated overflow-hidden rounded-3xl">
-          <div className="flex items-center justify-between p-6 pb-3">
-            <h2 className="font-display text-lg font-bold">Career history</h2>
-            <span className="text-xs text-muted">{seasons.length} season{seasons.length > 1 ? "s" : ""} tracked</span>
-          </div>
-          <div className="grid grid-cols-[4.5rem_1fr_auto] gap-3 border-y border-line px-6 py-2.5 text-xs font-semibold text-muted sm:grid-cols-[5rem_1fr_7rem_5.5rem_4.5rem]">
-            <span>Season</span><span>Club</span><span className="hidden sm:block">League</span><span className="hidden text-right sm:block">Pts/set</span><span className="text-right">VR</span>
-          </div>
-          {seasons.map((s) => (
-            <CareerRow key={`${s.league?.slug ?? "x"}-${s.season}`} s={s} />
-          ))}
-          <p className="px-6 py-3 text-xs text-muted">Career within tracked leagues — club changes reflect transfers. Tap a row to open the club or league.</p>
-        </section>
-      )}
-
       {/* method + scout notes */}
       <section className="mt-6 card-elevated rounded-3xl p-5">
         <div className="flex gap-3"><Info className="h-5 w-5 shrink-0 text-azure" /><p className="text-sm text-muted">{t("methodNote")}</p></div>
       </section>
       <div className="mt-6"><ScoutNotes slug={p.slug} initial={notes} canUse={plan.features.scoutNotes} authed={!!account} /></div>
 
-      {/* similar */}
+      {/* similar (paid) */}
       {similar.length > 0 && (
-        <section className="mt-10">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-display text-xl font-bold">{t("similarTitle")}</h2>
-            <Link href={`/players?position=${p.position}`} className="inline-flex items-center gap-1 text-sm text-muted hover:text-volt">{t("seeAll")} <ArrowUpRight className="h-3.5 w-3.5" /></Link>
-          </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {similar.slice(0, 4).map((s) => <PlayerCard key={s.slug} player={s} />)}
-          </div>
-        </section>
+        plan.features.similarPlayer ? (
+          <section className="mt-10">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="font-display text-xl font-bold">{t("similarTitle")}</h2>
+              <Link href={`/players?position=${p.position}`} className="inline-flex items-center gap-1 text-sm text-muted hover:text-volt">{t("seeAll")} <ArrowUpRight className="h-3.5 w-3.5" /></Link>
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {similar.slice(0, 4).map((s) => <PlayerCard key={s.slug} player={s} />)}
+            </div>
+          </section>
+        ) : (
+          <section className="mt-10">
+            <h2 className="mb-4 font-display text-xl font-bold">{t("similarTitle")}</h2>
+            <div className="card-elevated ring-gradient relative overflow-hidden rounded-3xl p-6">
+              <div className="pointer-events-none absolute right-0 top-0 h-40 w-40 rounded-full bg-volt/10 blur-3xl" />
+              <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="max-w-xl">
+                  <div className="flex items-center gap-2">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-volt/15 text-volt"><Lock className="h-4 w-4" /></span>
+                    <h3 className="font-display text-lg font-bold">Players like {tc(p.name)}</h3>
+                    <span className="tier tier-high">Player Pro</span>
+                  </div>
+                  <p className="mt-2 text-sm text-muted">Find the closest stylistic and statistical matches to this player across every tracked league — the fastest way to build a shortlist of alternatives.</p>
+                </div>
+                <Link href="/pricing" className="btn btn-primary h-10 shrink-0 px-5 text-sm">Unlock now <ArrowRight className="h-4 w-4" /></Link>
+              </div>
+              <div className="mt-5 grid grid-cols-2 gap-4 blur-sm select-none lg:grid-cols-4" aria-hidden>
+                {similar.slice(0, 4).map((s) => <PlayerCard key={s.slug} player={s} />)}
+              </div>
+            </div>
+          </section>
+        )
       )}
     </div>
   );
@@ -240,23 +244,6 @@ function Vital({ icon: Icon, label, value, sub }: { icon: any; label: string; va
       {sub && value && <div className="text-[0.7rem] text-muted">{sub}</div>}
     </div>
   );
-}
-
-/* ── Career row (clickable) ── */
-function CareerRow({ s }: { s: PlayerSeasonFull }) {
-  const href = s.club?.slug ? `/clubs/${s.club.slug}` : s.league?.slug ? `/leagues/${s.league.slug}` : null;
-  const ppset = (s.points / (s.sets || 1)).toFixed(1);
-  const body = (
-    <>
-      <span className="font-mono text-sm text-muted">{s.season}</span>
-      <span className="min-w-0"><span className="block truncate font-medium text-fg">{s.club?.name ?? "—"}</span><span className="block truncate text-xs text-muted sm:hidden">{s.league?.name}</span></span>
-      <span className="hidden truncate text-sm text-muted sm:block">{s.league?.name ?? "—"}</span>
-      <span className="hidden text-right text-sm tabular-nums text-muted sm:block">{ppset}</span>
-      <span className={`text-right font-display font-extrabold ${s.rating != null ? "text-volt" : "text-muted"}`}>{s.rating != null ? Math.round(s.rating) : "—"}</span>
-    </>
-  );
-  const cls = "grid grid-cols-[4.5rem_1fr_auto] items-center gap-3 border-b border-line px-6 py-3 last:border-0 sm:grid-cols-[5rem_1fr_7rem_5.5rem_4.5rem]";
-  return href ? <Link href={href} className={`${cls} transition-colors hover:bg-surface2`}>{body}</Link> : <div className={cls}>{body}</div>;
 }
 
 /* ── Locked premium teaser ── */

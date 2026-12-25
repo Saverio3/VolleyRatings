@@ -178,7 +178,23 @@ export async function getProfile(slug: string) {
 }
 
 export async function getSimilar(slug: string, n = 6): Promise<Player[]> {
-  // similarity uses the full cohort; computed in the seed layer either way for consistency
+  if (USE_DB) {
+    try {
+      const { data: me } = (await db().from("player_catalog").select("*").eq("player_slug", slug).maybeSingle()) as { data: any };
+      if (me && me.rating != null) {
+        let q = db().from("player_catalog").select("*")
+          .eq("position", me.position).neq("player_slug", slug).not("rating", "is", null)
+          .gte("rating", me.rating - 10).lte("rating", me.rating + 10);
+        if (me.league_gender) q = q.eq("league_gender", me.league_gender);
+        const { data } = (await q.limit(80)) as { data: any[] | null };
+        const rows = (data ?? [])
+          .map(rowToPlayer)
+          .sort((a, b) => Math.abs((a.rating ?? 0) - me.rating) - Math.abs((b.rating ?? 0) - me.rating))
+          .slice(0, n);
+        if (rows.length) return rows;
+      }
+    } catch (e) { console.error("getSimilar live→seed:", e); }
+  }
   return seedStore.similar(slug, n);
 }
 
